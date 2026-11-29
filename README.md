@@ -218,6 +218,40 @@ Exemplos prontos em `backend/src/ChefExpress.Api/ChefExpress.Api.http`.
 | 4 | Cadastro e Login no Back-end                | Marco         | ✅     |
 | 5 | Telas de Cadastro e Login (Angular) + integração | Gabriel  | ✅     |
 
+## Backlog — Semanas seguintes (MVP)
+
+Divisão por **fatias completas** (back-end + tela de cada funcionalidade), para cada um avançar sem esperar o outro.
+Cada um continua no que já conhece: o Marco fez a autenticação, que é a base do perfil e dos pedidos; o Gabriel fez a
+geolocalização, que é a base da busca.
+
+| #  | Tarefa                                            | Horas | Responsável | Status |
+|----|---------------------------------------------------|-------|-------------|--------|
+| 6  | Rotas de perfil e habilidades (C#)                | 2h    | Marco       | ⏳     |
+| 7  | Rotas da agenda de datas livres (C#)              | 2h    | Marco       | ⏳     |
+| 8  | Tela "Meu perfil e agenda" (Angular)              | 3h    | Marco       | ⏳     |
+| 9  | Busca com filtros combinados (C# + MariaDB)       | 3h    | Gabriel     | ⏳     |
+| 10 | Tela de busca de profissionais (Angular)          | 3h    | Gabriel     | ⏳     |
+| 11 | Tela do perfil público do profissional (Angular)  | 2h    | Gabriel     | ⏳     |
+| 12 | Tabelas de pedidos e mensagens (C# + MariaDB)     | 2h    | Marco       | ⏳     |
+| 13 | Rotas de conversa e proposta, com a taxa (C#)     | 3h    | Marco       | ⏳     |
+| 14 | Tela de negociação / chat do pedido (Angular)     | 3h    | Marco       | ⏳     |
+| 15 | Pagamento simulado e reserva da data (C# + Angular) | 2h  | Gabriel     | ⏳     |
+| 16 | Rota de conclusão e avaliação (C#)                | 2h    | Gabriel     | ⏳     |
+| 17 | Tela de avaliação e nota média (Angular)          | 2h    | Gabriel     | ⏳     |
+| 18 | Revisão geral e teste do fluxo completo           | 2h    | Os dois     | ⏳     |
+
+Total: Marco 15h, Gabriel 14h, mais 2h juntos na tarefa 18.
+
+**Ordem e combinados entre as partes:**
+
+- **Semana 2:** Marco faz 6 → 7 → 8; Gabriel faz 9 → 10 → 11 ao mesmo tempo. A rota pública de leitura do perfil
+  (`GET /api/professionals/{id}`), usada na tarefa 11, fica com o Gabriel junto da busca. Enquanto a tarefa 6 não
+  estiver pronta, a busca é testada com perfis inseridos direto no banco (script de dados de teste).
+- **Semana 3:** Marco faz 12 → 13 → 14; Gabriel começa a 15 quando a proposta (13) existir e segue para 16 e 17.
+  Combinar no início da semana os **status do pedido** (ex.: Aberto → Proposta enviada → Confirmado → Concluído),
+  porque as tarefas 13, 15 e 16 dependem deles.
+- **Tarefa 18** juntos, no fim.
+
 ### Autenticação (tarefa 4) — como usar
 
 - **JWT (Bearer), sem estado.** `register` e `login` devolvem `{ accessToken, expiresAt, user }`.
@@ -234,6 +268,32 @@ Exemplos prontos em `backend/src/ChefExpress.Api/ChefExpress.Api.http`.
 ## Pontos ainda em aberto (`[A VERIFICAR]` no planejamento)
 
 - Nome oficial do app (provisório: **Chef Express**).
-- Percentual e regra da taxa de serviço.
+- Valores da taxa de serviço (percentual e mínimo de cada lado). A **regra** já está decidida, veja abaixo.
 - Lista definitiva de habilidades (a atual está em `SkillConfiguration.cs`).
 - Granularidade do filtro de local (cidade/UF já existe; bairro está como campo opcional).
+
+## Decisões registradas
+
+### Taxa de serviço (decidida em 29/11/2026)
+
+A taxa é **dividida entre cliente e profissional**, e cada lado paga `máximo(mínimo, percentual × valor do serviço)`:
+
+- o **cliente** paga a sua parte **por cima** do valor do serviço;
+- o **profissional** tem a sua parte **descontada** do que recebe;
+- a taxa depende do **valor do pedido**, não do tipo de evento (por tipo seria fácil de burlar e criaria "saltos" de preço);
+- os 4 números (percentual e mínimo de cada lado) ficam na **configuração**, sem mudar código;
+- ao enviar a proposta (tarefa 13), os valores calculados e a regra usada ficam **salvos na proposta**, para que mudar a taxa depois não altere propostas já enviadas.
+
+Exemplo com valores ilustrativos (cliente 5%, mín. R$ 10; profissional 5%, mín. R$ 5):
+
+| Pedido             | Cliente paga             | Profissional recebe      | Plataforma |
+|--------------------|--------------------------|--------------------------|------------|
+| Marmitas, R$ 120   | 120 + 10 = **R$ 130**    | 120 − 6 = **R$ 114**     | R$ 16      |
+| Jantar, R$ 400     | 400 + 20 = **R$ 420**    | 400 − 20 = **R$ 380**    | R$ 40      |
+| Casamento, R$ 8.000 | 8.000 + 400 = **R$ 8.400** | 8.000 − 400 = **R$ 7.600** | R$ 800 |
+
+Referências: [Fiverr](https://help.fiverr.com/hc/en-us/articles/37553933600657-Paying-for-orders-extras-or-custom-offers) (taxa do comprador com valor mínimo + comissão do vendedor),
+[Upwork](https://www.upwork.com/pricing) (taxa do cliente + 10% do freelancer),
+[Airbnb](https://www.airbnb.com/help/article/104) (modelo dividido),
+[Take a Chef](https://helpcenter.takeachef.com/understanding-our-18-commission) (18% do chef, referência do setor).
+
