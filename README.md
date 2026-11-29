@@ -52,6 +52,34 @@ dotnet run --project src/ChefExpress.Api  # abre o /scalar no navegador
 No ambiente `Development` a API já usa `localhost:3306` e aplica as migrations sozinha
 (veja `backend/src/ChefExpress.Api/appsettings.Development.json`).
 
+### Contas de teste (só em desenvolvimento)
+
+Ao subir a API em `Development` (opção A ou B), as contas abaixo são criadas automaticamente se ainda não
+existirem (`Database:SeedDevelopmentData`). **Senha de todas: `Senha123`.**
+As datas da agenda são relativas ao dia em que a API sobe; em quase todos os perfis, **daqui a 7 dias** está livre,
+para testar o filtro de data. Os dados ficam em
+[`DevSeedData.cs`](backend/src/ChefExpress.Infrastructure/Persistence/Seeding/DevSeedData.cs): para um cenário novo,
+acrescente uma conta lá.
+
+| E-mail | Perfil | Nome | Para testar |
+|--------|--------|------|-------------|
+| `cliente@chefexpress.dev` | Cliente | Carla Mendes | Cliente principal: busca, pedidos, pagamento e avaliação |
+| `cliente2@chefexpress.dev` | Cliente | Diego Ramos | Segundo cliente: dois clientes disputando a mesma data, conversas separadas |
+| `chef@chefexpress.dev` | Profissional | Ana Souza | Profissional principal: perfil completo, várias datas livres |
+| `chef.churrasco@chefexpress.dev` | Profissional | Bruno Costa | Data já reservada: não aparece na data compartilhada, aparece nas outras |
+| `chef.confeitaria@chefexpress.dev` | Profissional | Juliana Alves | Duas habilidades; bairro diferente na mesma cidade |
+| `chef.gaspar@chefexpress.dev` | Profissional | Marcos Lima | Cidade vizinha (~11 km): busca por raio; o mais barato |
+| `chef.pomerode@chefexpress.dev` | Profissional | Helena Schmitt | Mais longe (~23 km): fica fora de um raio pequeno |
+| `chef.premium@chefexpress.dev` | Profissional | Rafael Duarte | Preço alto (casamentos), ~91 km: testa o preço máximo; todas as habilidades |
+| `chef.saopaulo@chefexpress.dev` | Profissional | Patrícia Nunes | Outro estado (SP): filtro por UF |
+| `chef.ocupado@chefexpress.dev` | Profissional | Lúcia Ferreira | Agenda toda reservada: nunca aparece quando há filtro de data |
+| `chef.sem-agenda@chefexpress.dev` | Profissional | Tiago Rocha | Só datas passadas: sem disponibilidade futura |
+| `chef.sem-mapa@chefexpress.dev` | Profissional | Eduardo Pires | Sem coordenadas (falha no mapa): só aparece pelo filtro de cidade; nome com acento |
+| `chef.novo@chefexpress.dev` | Profissional | Fernanda Dias | Acabou de se cadastrar: perfil vazio, não deve aparecer na busca |
+
+Para recriar tudo do zero: apague o banco (`docker compose down -v`, ou `DROP DATABASE chefexpress;` no MariaDB local)
+e suba a API de novo.
+
 ### Front-end (Angular)
 
 Com a API rodando (opção B):

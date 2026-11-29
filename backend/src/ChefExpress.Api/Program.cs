@@ -16,6 +16,8 @@ builder.Services
 var app = builder.Build();
 
 await app.Services.ApplyMigrationsIfEnabledAsync();
+if (app.Environment.IsDevelopment())
+    await app.Services.SeedDevelopmentDataIfEnabledAsync(); // test accounts, see README
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
