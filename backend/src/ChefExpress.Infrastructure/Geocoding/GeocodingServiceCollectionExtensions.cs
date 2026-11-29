@@ -1,4 +1,5 @@
 using ChefExpress.Application.Abstractions.Geocoding;
+
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -9,8 +10,7 @@ internal static class GeocodingServiceCollectionExtensions
 {
     public static IServiceCollection AddGeocoding(this IServiceCollection services, IConfiguration configuration)
     {
-        var options = configuration.GetSection(GeocodingOptions.SectionName).Get<GeocodingOptions>() ?? new GeocodingOptions();
-        services.AddSingleton(Options.Create(options));
+        var options = services.AddSettings<GeocodingOptions>(configuration, GeocodingOptions.SectionName);
 
         if (!options.Enabled)
         {

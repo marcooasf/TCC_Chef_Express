@@ -9,6 +9,7 @@ npm install
 npm start                    # http://localhost:4200 (precisa da API em localhost:5094)
 npx ng test --watch=false    # testes (Vitest)
 npx ng build                 # build de produção em dist/
+npx prettier --write src      # formatação (o CI roda --check)
 ```
 
 O navegador chama a API no mesmo endereço (`/api/...`):

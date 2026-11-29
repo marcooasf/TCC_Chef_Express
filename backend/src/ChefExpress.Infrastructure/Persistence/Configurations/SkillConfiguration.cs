@@ -1,4 +1,5 @@
 using ChefExpress.Domain.Professionals;
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 

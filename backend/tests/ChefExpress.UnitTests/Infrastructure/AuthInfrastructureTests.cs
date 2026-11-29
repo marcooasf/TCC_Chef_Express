@@ -1,6 +1,7 @@
 using ChefExpress.Application.Abstractions.Authentication;
 using ChefExpress.Domain.Users;
 using ChefExpress.Infrastructure.Authentication;
+
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 
@@ -40,7 +41,7 @@ public sealed class AuthInfrastructureTests
     public async Task Jwt_contains_user_claims_and_validates_with_same_key()
     {
         var user = User.Create("Maria", "maria@example.com", "hash", UserRole.Professional);
-        var service = new JwtTokenService(Options, TimeProvider.System);
+        var service = new JwtTokenService(Microsoft.Extensions.Options.Options.Create(Options), TimeProvider.System);
 
         var token = service.CreateAccessToken(user);
 
@@ -62,7 +63,7 @@ public sealed class AuthInfrastructureTests
     public async Task Jwt_signed_with_another_key_is_rejected()
     {
         var user = User.Create("Maria", "maria@example.com", "hash", UserRole.Client);
-        var token = new JwtTokenService(Options, TimeProvider.System).CreateAccessToken(user);
+        var token = new JwtTokenService(Microsoft.Extensions.Options.Options.Create(Options), TimeProvider.System).CreateAccessToken(user);
 
         var result = await new JsonWebTokenHandler().ValidateTokenAsync(token.Value, new TokenValidationParameters
         {

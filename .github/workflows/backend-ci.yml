@@ -23,6 +23,7 @@ jobs:
           global-json-file: backend/global.json
 
       - run: dotnet restore
+      - run: dotnet format --verify-no-changes --no-restore --exclude src/ChefExpress.Infrastructure/Persistence/Migrations
       - run: dotnet build --no-restore -c Release
       - run: dotnet test --no-build -c Release --logger "trx;LogFileName=results.trx"
 

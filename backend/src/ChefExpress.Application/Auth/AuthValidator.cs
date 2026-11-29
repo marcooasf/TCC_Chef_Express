@@ -1,4 +1,5 @@
 using System.Net.Mail;
+
 using ChefExpress.Domain.Users;
 
 namespace ChefExpress.Application.Auth;

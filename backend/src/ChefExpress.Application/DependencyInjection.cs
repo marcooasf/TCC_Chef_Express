@@ -1,5 +1,6 @@
 using ChefExpress.Application.Auth;
 using ChefExpress.Application.Professionals;
+
 using Microsoft.Extensions.DependencyInjection;
 
 namespace ChefExpress.Application;

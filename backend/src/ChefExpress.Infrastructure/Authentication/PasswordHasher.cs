@@ -1,4 +1,5 @@
 using ChefExpress.Application.Abstractions.Authentication;
+
 using Microsoft.AspNetCore.Identity;
 
 namespace ChefExpress.Infrastructure.Authentication;

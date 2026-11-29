@@ -1,4 +1,5 @@
 using ChefExpress.Application.Common;
+
 using Microsoft.AspNetCore.Mvc;
 
 namespace ChefExpress.Api.Extensions;

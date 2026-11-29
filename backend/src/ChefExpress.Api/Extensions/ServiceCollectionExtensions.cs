@@ -1,7 +1,12 @@
 using System.Text.Json.Serialization;
+
+using ChefExpress.Api.ErrorHandling;
 using ChefExpress.Api.OpenApi;
+using ChefExpress.Application.Abstractions.Authentication;
 using ChefExpress.Infrastructure.Authentication;
+
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 
@@ -22,7 +27,7 @@ public static class ServiceCollectionExtensions
             o.AddOperationTransformer<BearerSecuritySchemeTransformer>();
         });
         services.AddProblemDetails();
-        services.AddExceptionHandler<Infrastructure.GlobalExceptionHandler>();
+        services.AddExceptionHandler<GlobalExceptionHandler>();
 
         services.AddFrontendCors(configuration);
         services.AddJwtAuthentication();
@@ -55,8 +60,9 @@ public static class ServiceCollectionExtensions
             .AddJwtBearer();
 
         services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
-            .Configure<JwtOptions>((bearer, jwt) =>
+            .Configure<IOptions<JwtOptions>>((bearer, jwtOptions) =>
             {
+                var jwt = jwtOptions.Value;
                 bearer.MapInboundClaims = false; // keep "sub"/"role" as issued
                 bearer.TokenValidationParameters = new TokenValidationParameters
                 {

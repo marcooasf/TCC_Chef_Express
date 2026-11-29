@@ -3,6 +3,7 @@ using ChefExpress.Domain.Professionals;
 using ChefExpress.Domain.Users;
 using ChefExpress.Infrastructure.Persistence;
 using ChefExpress.Infrastructure.Persistence.Queries;
+
 using Microsoft.EntityFrameworkCore;
 
 namespace ChefExpress.UnitTests.Infrastructure;

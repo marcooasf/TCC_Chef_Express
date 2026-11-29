@@ -1,6 +1,7 @@
 using ChefExpress.Api.Extensions;
+using ChefExpress.Application.Abstractions.Authentication;
 using ChefExpress.Application.Auth;
-using ChefExpress.Infrastructure.Authentication;
+
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 

@@ -4,6 +4,7 @@ using ChefExpress.Infrastructure.Authentication;
 using ChefExpress.Infrastructure.Geocoding;
 using ChefExpress.Infrastructure.Persistence;
 using ChefExpress.Infrastructure.Persistence.Repositories;
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -17,8 +18,7 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
-        var dbOptions = configuration.GetSection(DatabaseOptions.SectionName).Get<DatabaseOptions>() ?? new DatabaseOptions();
-        services.AddSingleton(Options.Create(dbOptions));
+        var dbOptions = services.AddSettings<DatabaseOptions>(configuration, DatabaseOptions.SectionName);
 
         var connectionString = configuration.GetConnectionString("Default")
             ?? throw new InvalidOperationException("Connection string 'ConnectionStrings:Default' is not configured.");
@@ -34,9 +34,7 @@ public static class DependencyInjection
         services.AddScoped<IUserRepository, UserRepository>();
 
         // Authentication adapters
-        var jwtOptions = configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>() ?? new JwtOptions();
-        jwtOptions.EnsureValid();
-        services.AddSingleton(jwtOptions);
+        services.AddSettings<JwtOptions>(configuration, JwtOptions.SectionName).EnsureValid();
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<ITokenService, JwtTokenService>();
         services.AddSingleton<IPasswordHasher, PasswordHasher>();
@@ -46,6 +44,18 @@ public static class DependencyInjection
         services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database", tags: ["ready"]);
 
         return services;
+    }
+
+    /// <summary>
+    /// Binds a configuration section once, registers it as <see cref="IOptions{TOptions}"/> and returns it,
+    /// so startup code can validate or read it right away.
+    /// </summary>
+    internal static T AddSettings<T>(this IServiceCollection services, IConfiguration configuration, string sectionName)
+        where T : class, new()
+    {
+        var settings = configuration.GetSection(sectionName).Get<T>() ?? new T();
+        services.AddSingleton(Options.Create(settings));
+        return settings;
     }
 
     /// <summary>Applies pending migrations if <c>Database:ApplyMigrationsOnStartup</c> is true.</summary>

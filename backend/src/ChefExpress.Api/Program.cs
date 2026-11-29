@@ -1,7 +1,9 @@
 using ChefExpress.Api.Extensions;
 using ChefExpress.Application;
 using ChefExpress.Infrastructure;
+
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);

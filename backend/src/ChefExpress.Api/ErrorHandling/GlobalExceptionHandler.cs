@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 
-namespace ChefExpress.Api.Infrastructure;
+namespace ChefExpress.Api.ErrorHandling;
 
 /// <summary>Turns unexpected exceptions into a 500 ProblemDetails without leaking internals.</summary>
 internal sealed class GlobalExceptionHandler(

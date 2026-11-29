@@ -92,7 +92,7 @@ backend/
 **Regra de dependência:** `Api → Application → Domain` e `Infrastructure → Application`.
 O `Domain` não depende de ninguém; o `Application` só conhece interfaces (ex.: `IUnitOfWork`, repositórios).
 A `Api` também referencia a `Infrastructure`, mas só para montar a aplicação (`AddInfrastructure`, opções do JWT);
-controllers chamam os *services* do `Application` (única exceção hoje: `AuthClaims`, os nomes das claims do JWT).
+controllers usam apenas o `Application` (*services* e contratos como `AuthClaims`).
 
 Por que assim:
 
@@ -111,6 +111,9 @@ Por que assim:
 - Exceções inesperadas viram `500` em ProblemDetails (`GlobalExceptionHandler`), sem vazar detalhes internos.
 - Datas da agenda são **dias fechados** (`DateOnly` → coluna `date`), conforme o Risco 2 do planejamento.
 - Configuração sensível vem de **variáveis de ambiente** (`ConnectionStrings__Default`, ...).
+  Cada seção de configuração tem uma classe `*Options` com `SectionName`, registrada como `IOptions<T>` (`AddSettings`).
+- **Formatação** segue o `.editorconfig` (ex.: `using` do `System` primeiro, em grupos). Antes do commit:
+  `cd backend && dotnet format` — o CI recusa código fora do padrão (`dotnet format --verify-no-changes`).
 
 ### Como adicionar um módulo
 

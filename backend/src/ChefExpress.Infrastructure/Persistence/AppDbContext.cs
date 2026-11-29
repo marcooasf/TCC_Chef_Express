@@ -1,6 +1,7 @@
 using ChefExpress.Application.Abstractions.Persistence;
 using ChefExpress.Domain.Professionals;
 using ChefExpress.Domain.Users;
+
 using Microsoft.EntityFrameworkCore;
 
 namespace ChefExpress.Infrastructure.Persistence;
