@@ -4,7 +4,7 @@ using ChefExpress.Application.Auth;
 using ChefExpress.Application.Common;
 using ChefExpress.Domain.Users;
 
-namespace ChefExpress.UnitTests.Auth;
+namespace ChefExpress.UnitTests.Application;
 
 public sealed class AuthServiceTests
 {

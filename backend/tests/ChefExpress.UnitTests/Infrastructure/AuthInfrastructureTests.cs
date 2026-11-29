@@ -4,7 +4,7 @@ using ChefExpress.Infrastructure.Authentication;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 
-namespace ChefExpress.UnitTests.Auth;
+namespace ChefExpress.UnitTests.Infrastructure;
 
 public sealed class AuthInfrastructureTests
 {

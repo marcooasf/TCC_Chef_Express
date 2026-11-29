@@ -5,9 +5,8 @@ using ChefExpress.Domain.Users;
 namespace ChefExpress.Domain.Professionals;
 
 /// <summary>
-/// Public profile of a professional (story 1). Profile editing and agenda endpoints
-/// are part of Module 1 (tasks 6–8); this week only the table structure is created.
-/// When the profile is created (e.g. on Professional sign-up) is up to the auth task.
+/// Public profile of a professional (story 1). Created empty on Professional sign-up
+/// (<see cref="User.Create"/>); editing and agenda endpoints are Module 1 (tasks 6–8).
 /// </summary>
 public sealed class ProfessionalProfile : Entity
 {

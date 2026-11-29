@@ -67,22 +67,24 @@ as regras de negócio ficam no centro e não conhecem banco, HTTP ou bibliotecas
 ```
 backend/
 ├── src/
-│   ├── ChefExpress.Domain/          # Entidades e regras puras (User, ProfessionalProfile, Skill, AvailableDate)
+│   ├── ChefExpress.Domain/          # Entidades e regras puras (Users, Professionals, Geography)
 │   ├── ChefExpress.Application/     # Casos de uso, DTOs, validação e INTERFACES (ports)
-│   ├── ChefExpress.Infrastructure/  # Implementações (adapters): EF Core + MariaDB, migrations
-│   └── ChefExpress.Api/             # Controllers, CORS, OpenAPI, health checks
+│   ├── ChefExpress.Infrastructure/  # Implementações (adapters): EF Core + MariaDB, JWT/senha, Nominatim
+│   └── ChefExpress.Api/             # Controllers, CORS, autenticação JWT, OpenAPI, health checks
 └── tests/
-    └── ChefExpress.UnitTests/
+    └── ChefExpress.UnitTests/       # Uma pasta por camada: Domain/, Application/, Infrastructure/
 ```
 
 **Regra de dependência:** `Api → Application → Domain` e `Infrastructure → Application`.
 O `Domain` não depende de ninguém; o `Application` só conhece interfaces (ex.: `IUnitOfWork`, repositórios).
+A `Api` também referencia a `Infrastructure`, mas só para montar a aplicação (`AddInfrastructure`, opções do JWT);
+controllers chamam os *services* do `Application` (única exceção hoje: `AuthClaims`, os nomes das claims do JWT).
 
 Por que assim:
 
 - **Testável:** casos de uso podem ser testados sem banco, usando *fakes* das interfaces.
-- **Troca de tecnologia sem dor:** um repositório pode ganhar outra implementação (ex.: MongoDB)
-  na `Infrastructure` sem mexer em `Application` e `Domain`.
+- **Troca de tecnologia sem dor:** um adapter (repositório, serviço de mapas, hash de senha) pode ganhar
+  outra implementação na `Infrastructure` sem mexer em `Application` e `Domain`.
 - **Sem cerimônia desnecessária:** nada de MediatR/CQRS; um *service* por módulo é suficiente para o MVP.
 
 ### Convenções
@@ -99,7 +101,7 @@ Por que assim:
 ### Como adicionar um módulo
 
 1. `Domain`: métodos de negócio na entidade.
-2. `Application/<Modulo>/`: DTOs, interface + implementação do *service*, e a interface do repositório em `Abstractions/Persistence`. Registrar em `Application/DependencyInjection.cs`.
+2. `Application/<Modulo>/`: DTOs, `I<Nome>Service.cs` + `<Nome>Service.cs` (um arquivo cada), e a interface do repositório em `Abstractions/Persistence`. Registrar em `Application/DependencyInjection.cs`.
 3. `Infrastructure/Persistence/Repositories/`: implementação do repositório. Registrar em `Infrastructure/DependencyInjection.cs`.
 4. `Api/Controllers/`: controller fino que só chama o service.
 5. Se mudou o banco, crie a migration:
@@ -107,10 +109,11 @@ Por que assim:
    cd backend
    dotnet ef migrations add NomeDaMudanca -p src/ChefExpress.Infrastructure -s src/ChefExpress.Api -o Persistence/Migrations
    ```
+6. Testes em `tests/ChefExpress.UnitTests/<Camada>/`.
 
 ---
 
-## Banco de dados (migrations `InitialCreate` e `AddUserAuthentication`)
+## Banco de dados (migrations `InitialCreate`, `AddProfileLocation` e `AddUserAuthentication`)
 
 | Tabela                  | Conteúdo                                                                 |
 |-------------------------|--------------------------------------------------------------------------|
@@ -217,4 +220,3 @@ Exemplos prontos em `backend/src/ChefExpress.Api/ChefExpress.Api.http`.
 - Percentual e regra da taxa de serviço.
 - Lista definitiva de habilidades (a atual está em `SkillConfiguration.cs`).
 - Granularidade do filtro de local (cidade/UF já existe; bairro está como campo opcional).
-- MongoDB para perfis — por ora tudo no MariaDB (reviews, chat e pedidos são fortemente relacionais).
