@@ -39,7 +39,7 @@ public sealed class ProfileLocationServiceTests
     public async Task Profile_without_address_is_not_sent_to_the_geocoder()
     {
         var geocoder = new FakeGeocoder(GeocodingErrors.NotFound);
-        var profile = ProfessionalProfile.CreateFor(User.Create("Ana", "ana@example.com"));
+        var profile = ProfessionalProfile.CreateFor(User.Create("Ana", "ana@example.com", "hash", UserRole.Professional));
 
         var result = await new ProfileLocationService(geocoder).RefreshLocationAsync(profile);
 
@@ -49,7 +49,7 @@ public sealed class ProfileLocationServiceTests
 
     private static ProfessionalProfile ProfileIn(string city, string state, string? neighborhood)
     {
-        var profile = ProfessionalProfile.CreateFor(User.Create("Ana", "ana@example.com"));
+        var profile = ProfessionalProfile.CreateFor(User.Create("Ana", "ana@example.com", "hash", UserRole.Professional));
         profile.UpdateAddress(city, state, neighborhood);
         return profile;
     }

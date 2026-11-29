@@ -34,6 +34,7 @@ services:
       Cors__AllowedOrigins__0: ${CORS_ORIGIN:-http://localhost:4200}
       Geocoding__Enabled: ${GEOCODING_ENABLED:-true}
       Geocoding__ContactEmail: ${GEOCODING_CONTACT_EMAIL:-}
+      Jwt__Key: ${JWT_KEY:-dev-only-chefexpress-jwt-key-change-me-in-production-0123456789}
     ports:
       - "${API_PORT:-5094}:8080"
     depends_on:

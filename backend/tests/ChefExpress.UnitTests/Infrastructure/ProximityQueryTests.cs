@@ -18,7 +18,7 @@ public sealed class ProximityQueryTests
         var garcia = ProfileAt(-26.950, -49.075);     // ~3.5 km
         var gaspar = ProfileAt(-26.931, -48.958);     // ~10.8 km
         var floripa = ProfileAt(-27.595, -48.548);    // ~88 km
-        var noLocation = ProfessionalProfile.CreateFor(User.Create("Sem", "sem@example.com"));
+        var noLocation = ProfessionalProfile.CreateFor(User.Create("Sem", "sem@example.com", "hash", UserRole.Professional));
 
         var result = new[] { floripa, gaspar, noLocation, garcia, velha }
             .AsQueryable()
@@ -61,7 +61,7 @@ public sealed class ProximityQueryTests
 
     private static ProfessionalProfile ProfileAt(double lat, double lon)
     {
-        var profile = ProfessionalProfile.CreateFor(User.Create("Chef", "chef@example.com"));
+        var profile = ProfessionalProfile.CreateFor(User.Create("Chef", "chef@example.com", "hash", UserRole.Professional));
         profile.SetLocation(new GeoPoint(lat, lon));
         return profile;
     }

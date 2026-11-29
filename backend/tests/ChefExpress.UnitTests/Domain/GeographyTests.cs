@@ -133,7 +133,7 @@ public sealed class GeographyTests
     }
 
     private static ProfessionalProfile NewProfile() =>
-        ProfessionalProfile.CreateFor(User.Create("João", "joao@example.com"));
+        ProfessionalProfile.CreateFor(User.Create("João", "joao@example.com", "hash", UserRole.Professional));
 
     /// <summary>Point at <paramref name="distanceKm"/> from <paramref name="origin"/> along a bearing.</summary>
     private static GeoPoint Destination(GeoPoint origin, double distanceKm, double bearingDegrees)

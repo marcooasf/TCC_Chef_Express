@@ -50,6 +50,7 @@ public sealed class GeocodingRegistrationTests
     private static ServiceProvider BuildProvider(Dictionary<string, string?> settings)
     {
         settings["ConnectionStrings:Default"] = "Server=localhost;Database=unused";
+        settings["Jwt:Key"] = "test-only-jwt-signing-key-with-at-least-32-bytes";
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
 
         return new ServiceCollection()
