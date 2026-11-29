@@ -1,0 +1,74 @@
+<header class="header">
+  <div class="container bar">
+    <app-brand-mark />
+
+    <nav class="nav" aria-label="Principal">
+      @for (link of links(); track link.path) {
+        <a
+          class="nav-link"
+          [routerLink]="link.path"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+        >
+          {{ link.label }}
+        </a>
+      }
+    </nav>
+
+    <div class="actions">
+      @if (user(); as user) {
+        <button
+          mat-button
+          class="account"
+          [matMenuTriggerFor]="accountMenu"
+          aria-label="Menu da conta"
+        >
+          <span class="avatar" aria-hidden="true">{{ initials() }}</span>
+          <span class="account-name">{{ user.name }}</span>
+          <mat-icon iconPositionEnd>expand_more</mat-icon>
+        </button>
+        <mat-menu #accountMenu="matMenu" xPosition="before">
+          <div class="menu-identity" role="presentation">
+            <strong>{{ user.name }}</strong>
+            <span>{{ user.email }}</span>
+            <span class="role-chip">{{ roleLabel() }}</span>
+          </div>
+          <mat-divider />
+          @for (link of links(); track link.path) {
+            <a mat-menu-item [routerLink]="link.path" class="menu-nav">
+              <mat-icon>{{ link.icon }}</mat-icon>
+              <span>{{ link.label }}</span>
+            </a>
+          }
+          <button mat-menu-item (click)="logout()">
+            <mat-icon>logout</mat-icon>
+            <span>Sair</span>
+          </button>
+        </mat-menu>
+      } @else {
+        <a mat-button routerLink="/entrar" class="hide-sm">Entrar</a>
+        <a mat-flat-button routerLink="/cadastro">Criar conta</a>
+        <button
+          mat-icon-button
+          class="show-sm"
+          [matMenuTriggerFor]="guestMenu"
+          aria-label="Abrir menu"
+        >
+          <mat-icon>menu</mat-icon>
+        </button>
+        <mat-menu #guestMenu="matMenu" xPosition="before">
+          @for (link of links(); track link.path) {
+            <a mat-menu-item [routerLink]="link.path">
+              <mat-icon>{{ link.icon }}</mat-icon>
+              <span>{{ link.label }}</span>
+            </a>
+          }
+          <a mat-menu-item routerLink="/entrar">
+            <mat-icon>login</mat-icon>
+            <span>Entrar</span>
+          </a>
+        </mat-menu>
+      }
+    </div>
+  </div>
+</header>

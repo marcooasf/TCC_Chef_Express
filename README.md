@@ -6,7 +6,7 @@ TCC Devs2Blu. Plataforma que conecta clientes a profissionais de gastronomia aut
 |------------|-------------------------------------------------------|----------------------------|---------------------|
 | Back-end   | C# / .NET 10 (API REST) + EF Core 9 (Pomelo)          | [`backend/`](backend/)     | 🟡 fundação + login |
 | Banco      | MariaDB 11.8                                          | `docker-compose.yml`       | ✅                  |
-| Front-end  | Angular                                               | [`frontend/`](frontend/)   | ⏳ a criar          |
+| Front-end  | Angular 22 + Angular Material (tema próprio)          | [`frontend/`](frontend/)   | 🟡 base + login     |
 | Infra      | Docker Compose + GitHub Actions (K8s planejado)       | [`infra/`](infra/)         | 🟡 parcial          |
 
 ## Fluxo de trabalho
@@ -22,6 +22,7 @@ TCC Devs2Blu. Plataforma que conecta clientes a profissionais de gastronomia aut
 
 - [.NET SDK 10](https://dotnet.microsoft.com/download) (qualquer 10.0.1xx ou superior)
 - [Docker](https://docs.docker.com/get-docker/) + Docker Compose (ou um MariaDB local)
+- [Node.js](https://nodejs.org/) 24 LTS (ou 22.22+/26+) para o front-end
 
 > **Arch Linux:** além do pacote `dotnet-sdk`, instale `aspnet-runtime` **e** `aspnet-targeting-pack`.
 > Sem o targeting pack o build falha com `NETSDK1226: Prune Package data not found ... Microsoft.AspNetCore.App`.
@@ -32,6 +33,7 @@ TCC Devs2Blu. Plataforma que conecta clientes a profissionais de gastronomia aut
 docker compose up -d --build
 ```
 
+- Site (Angular): http://localhost:4200
 - API: http://localhost:5094
 - Documentação interativa (Scalar): http://localhost:5094/scalar
 - MariaDB: `localhost:3306` (usuário/senha `chefexpress`)
@@ -50,11 +52,23 @@ dotnet run --project src/ChefExpress.Api  # abre o /scalar no navegador
 No ambiente `Development` a API já usa `localhost:3306` e aplica as migrations sozinha
 (veja `backend/src/ChefExpress.Api/appsettings.Development.json`).
 
+### Front-end (Angular)
+
+Com a API rodando (opção B):
+
+```bash
+cd frontend
+npm install
+npm start        # http://localhost:4200 — /api é repassado para localhost:5094 (proxy.conf.json)
+```
+
+Detalhes (tema, estrutura, sessão): [`frontend/README.md`](frontend/README.md).
+
 ### Testes
 
 ```bash
-cd backend
-dotnet test
+cd backend && dotnet test
+cd frontend && npx ng test --watch=false
 ```
 
 ---
@@ -197,9 +211,9 @@ Exemplos prontos em `backend/src/ChefExpress.Api/ChefExpress.Api.http`.
 |---|---------------------------------------------|---------------|--------|
 | 1 | Projeto Back-end (C#) e conexão com MariaDB | Gabriel       | ✅     |
 | 2 | Tabelas iniciais via migrations             | Gabriel       | ✅     |
-| 3 | Projeto Front-end (Angular)                 | Lucas         | ⏳     |
+| 3 | Projeto Front-end (Angular)                 | Gabriel       | ✅     |
 | 4 | Cadastro e Login no Back-end                | Marco         | ✅     |
-| 5 | Telas de Cadastro e Login (Angular) + integração | Lucas / Marco | ⏳ |
+| 5 | Telas de Cadastro e Login (Angular) + integração | Gabriel  | ✅     |
 
 ### Autenticação (tarefa 4) — como usar
 

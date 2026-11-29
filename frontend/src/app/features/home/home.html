@@ -1,0 +1,146 @@
+<section class="hero">
+  <div class="container hero-grid">
+    <div class="hero-copy">
+      <span class="eyebrow">Gastronomia sob demanda</span>
+      <h1>O cozinheiro certo, <em>na data</em> que você precisa.</h1>
+      <p class="lead">
+        Encontre chefs e cozinheiros autônomos para eventos ou para as marmitas da semana. Combine
+        tudo pela plataforma, receba uma proposta formal e garanta a data.
+      </p>
+      <div class="cta">
+        <a mat-flat-button routerLink="/buscar">
+          Encontrar um profissional
+          <mat-icon iconPositionEnd>arrow_forward</mat-icon>
+        </a>
+        <a mat-stroked-button routerLink="/cadastro" [queryParams]="{ perfil: 'profissional' }"
+          >Sou profissional</a
+        >
+      </div>
+      <ul class="assurances">
+        <li><mat-icon>check</mat-icon>Proposta com valores claros</li>
+        <li><mat-icon>check</mat-icon>Data reservada ao confirmar</li>
+        <li><mat-icon>check</mat-icon>Avaliações de clientes reais</li>
+      </ul>
+    </div>
+
+    <form
+      class="panel search"
+      [formGroup]="search"
+      (ngSubmit)="submitSearch()"
+      aria-labelledby="search-title"
+    >
+      <div class="search-head">
+        <h2 id="search-title" class="search-title">Monte sua busca</h2>
+        <span class="muted">Todos os campos são opcionais</span>
+      </div>
+
+      <mat-form-field appearance="outline" class="full">
+        <mat-label>Habilidade</mat-label>
+        <mat-select formControlName="skill">
+          <mat-option value="">Qualquer habilidade</mat-option>
+          @for (skill of skills; track skill) {
+            <mat-option [value]="skill">{{ skill }}</mat-option>
+          }
+        </mat-select>
+        <mat-icon matPrefix>restaurant_menu</mat-icon>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="full">
+        <mat-label>Cidade</mat-label>
+        <input
+          matInput
+          formControlName="city"
+          autocomplete="address-level2"
+          placeholder="Ex.: Blumenau"
+        />
+        <mat-icon matPrefix>location_on</mat-icon>
+      </mat-form-field>
+
+      <div class="row">
+        <mat-form-field appearance="outline">
+          <mat-label>Data</mat-label>
+          <input
+            matInput
+            readonly
+            [matDatepicker]="picker"
+            [min]="today"
+            formControlName="date"
+            (click)="picker.open()"
+          />
+          <mat-datepicker-toggle matIconSuffix [for]="picker" />
+          <mat-datepicker #picker />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Preço máximo</mat-label>
+          <span matTextPrefix>R$&nbsp;</span>
+          <input matInput appMoneyInput formControlName="maxPrice" placeholder="0,00" />
+        </mat-form-field>
+      </div>
+
+      <button mat-flat-button type="submit" class="submit">
+        <mat-icon>search</mat-icon>
+        Buscar profissionais
+      </button>
+    </form>
+  </div>
+</section>
+
+<section class="section" id="como-funciona" aria-labelledby="how-title">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">Como funciona</span>
+      <h2 id="how-title">Do primeiro contato à avaliação, tudo em um só lugar.</h2>
+    </div>
+    <ol class="steps">
+      @for (step of steps; track step.title; let i = $index) {
+        <li class="step">
+          <div class="step-top">
+            <span class="step-number numeric">{{ (i + 1).toString().padStart(2, '0') }}</span>
+            <mat-icon>{{ step.icon }}</mat-icon>
+          </div>
+          <h3>{{ step.title }}</h3>
+          <p class="muted">{{ step.text }}</p>
+        </li>
+      }
+    </ol>
+  </div>
+</section>
+
+<section class="section audiences" aria-label="Para clientes e profissionais">
+  <div class="container audience-grid">
+    <article class="panel audience">
+      <span class="eyebrow">Para clientes</span>
+      <h3>Contrate com clareza.</h3>
+      <ul>
+        <li><mat-icon>tune</mat-icon>Filtros combinados: habilidade, data, local e preço</li>
+        <li><mat-icon>receipt_long</mat-icon>Proposta com o valor do serviço e a taxa separados</li>
+        <li><mat-icon>reviews</mat-icon>Notas e comentários de quem já contratou</li>
+      </ul>
+      <a mat-flat-button routerLink="/buscar">Começar a busca</a>
+    </article>
+
+    <article class="panel audience">
+      <span class="eyebrow secondary">Para profissionais</span>
+      <h3>Agenda cheia, negócio seguro.</h3>
+      <ul>
+        <li><mat-icon>calendar_month</mat-icon>Marque seus dias livres e apareça nas buscas</li>
+        <li><mat-icon>request_quote</mat-icon>Envie propostas formais direto na conversa</li>
+        <li><mat-icon>workspace_premium</mat-icon>Construa sua reputação com avaliações</li>
+      </ul>
+      <a mat-stroked-button routerLink="/cadastro" [queryParams]="{ perfil: 'profissional' }"
+        >Criar perfil profissional</a
+      >
+    </article>
+  </div>
+</section>
+
+<section class="band">
+  <div class="container band-inner">
+    <div>
+      <h2>Tem uma data para resolver?</h2>
+      <p>Crie sua conta em menos de um minuto, como cliente ou como profissional.</p>
+    </div>
+    <a mat-flat-button routerLink="/cadastro" class="band-cta">Criar conta grátis</a>
+  </div>
+</section>

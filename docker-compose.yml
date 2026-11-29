@@ -41,14 +41,15 @@ services:
       db:
         condition: service_healthy
 
-  # ---- Front-end (Angular) — ativar quando o projeto existir em ./frontend ----
-  # web:
-  #   build:
-  #     context: ./frontend
-  #   ports:
-  #     - "${WEB_PORT:-4200}:80"
-  #   depends_on:
-  #     - api
+  # ---- Front-end (Angular servido pelo nginx; /api é repassado para o serviço api) ----
+  web:
+    build:
+      context: ./frontend
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-4200}:80"
+    depends_on:
+      - api
 
 volumes:
   db-data:

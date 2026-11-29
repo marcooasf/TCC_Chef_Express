@@ -1,0 +1,41 @@
+// Shared by the login and sign-up forms.
+.form-head {
+  display: grid;
+  gap: var(--space-2);
+  margin-bottom: var(--space-6);
+
+  h1 {
+    font-size: 2.25rem;
+  }
+}
+
+form {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.form-alert {
+  margin-bottom: var(--space-4);
+}
+
+.submit {
+  width: 100%;
+  margin-top: var(--space-3);
+}
+
+.spinner {
+  display: inline-block;
+  margin-right: var(--space-2);
+  vertical-align: middle;
+}
+
+.switch {
+  margin-top: var(--space-5);
+  text-align: center;
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+
+  a {
+    font-weight: 600;
+  }
+}
