@@ -56,8 +56,10 @@ No ambiente `Development` a API já usa `localhost:3306` e aplica as migrations 
 
 Ao subir a API em `Development` (opção A ou B), as contas abaixo são criadas automaticamente se ainda não
 existirem (`Database:SeedDevelopmentData`). **Senha de todas: `Senha123`.**
-As datas da agenda são relativas ao dia em que a API sobe; em quase todos os perfis, **daqui a 7 dias** está livre,
-para testar o filtro de data. Os dados ficam em
+As datas da agenda são **relativas ao dia em que a API sobe**: a cada início, a agenda das contas de teste é
+reposicionada para hoje, então os cenários nunca ficam velhos. Em quase todos os perfis, **daqui a 7 dias** está livre,
+para testar o filtro de data. Dias **reservados** e dias **passados** nunca são apagados (reservas feitas nos testes ficam);
+só somem dias livres futuros que não estão na lista. Os dados ficam em
 [`DevSeedData.cs`](backend/src/ChefExpress.Infrastructure/Persistence/Seeding/DevSeedData.cs): para um cenário novo,
 acrescente uma conta lá.
 
