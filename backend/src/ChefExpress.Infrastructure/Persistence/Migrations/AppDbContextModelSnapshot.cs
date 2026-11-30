@@ -26,7 +26,6 @@ namespace ChefExpress.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("ChefExpress.Domain.Professionals.AvailableDate", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("char(36)");
 
                     b.Property<DateOnly>("Date")
@@ -53,7 +52,6 @@ namespace ChefExpress.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("ChefExpress.Domain.Professionals.ProfessionalProfile", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("char(36)");
 
                     b.Property<decimal>("BasePrice")
@@ -152,7 +150,6 @@ namespace ChefExpress.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("ChefExpress.Domain.Users.User", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("char(36)");
 
                     b.Property<DateTime>("CreatedAt")

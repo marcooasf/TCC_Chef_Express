@@ -100,12 +100,6 @@ internal sealed class DevDataSeeder(AppDbContext db, IPasswordHasher passwordHas
             var added = profile.AddAvailableDate(day.Date);
             if (day.Booked)
                 added.Book();
-
-            // Ids are generated in code (Entity), so EF would take a day added to a profile that is already
-            // in the database for an existing row and send an UPDATE. Mark it as new explicitly.
-            var entry = db.Entry(added);
-            if (entry.State != EntityState.Added)
-                entry.State = EntityState.Added;
         }
     }
 

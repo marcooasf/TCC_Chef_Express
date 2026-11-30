@@ -6,6 +6,8 @@ using ChefExpress.Infrastructure.Geocoding;
 
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.FileProviders;
+using Microsoft.Extensions.Hosting;
 
 namespace ChefExpress.UnitTests.Infrastructure;
 
@@ -57,7 +59,15 @@ public sealed class GeocodingRegistrationTests
         return new ServiceCollection()
             .AddLogging()
             .AddApplication()
-            .AddInfrastructure(configuration)
+            .AddInfrastructure(configuration, new TestEnvironment())
             .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
+    }
+
+    private sealed class TestEnvironment : IHostEnvironment
+    {
+        public string EnvironmentName { get; set; } = "Testing";
+        public string ApplicationName { get; set; } = "ChefExpress.UnitTests";
+        public string ContentRootPath { get; set; } = AppContext.BaseDirectory;
+        public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
     }
 }

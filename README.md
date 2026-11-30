@@ -160,7 +160,7 @@ Por que assim:
 
 ---
 
-## Banco de dados (migrations `InitialCreate`, `AddProfileLocation` e `AddUserAuthentication`)
+## Banco de dados (migrations `InitialCreate`, `AddProfileLocation`, `AddUserAuthentication` e `UseClientGeneratedIds`)
 
 | Tabela                  | Conteúdo                                                                 |
 |-------------------------|--------------------------------------------------------------------------|
@@ -173,6 +173,16 @@ Por que assim:
 A migration `AddProfileLocation` adiciona `Latitude`/`Longitude` (opcionais, com índice) em `professional_profiles`.
 
 Os índices para a busca com filtros (tarefa 9) — cidade/UF, preço e data — já estão criados.
+
+**Duas convenções do `AppDbContext` que valem para todas as tabelas:**
+
+- **Ids gerados no código** (`Entity.Id = Guid.NewGuid()`, configurado com `ValueGeneratedNever`). Assim, um filho novo
+  adicionado a um registro que já está no banco (um dia livre, uma mensagem do pedido) vira `INSERT`. Antes, o EF o
+  tratava como existente e o `SaveChanges` falhava com `DbUpdateConcurrencyException`. A migration
+  `UseClientGeneratedIds` só atualiza o modelo; não muda nenhuma coluna.
+- **`DateTime` sempre em UTC.** O MariaDB não guarda o "tipo" da data, então ao ler marcamos como UTC
+  (`UtcDateTimeConverter`) e o JSON sai com `Z` (ex.: `2026-11-29T22:03:11Z`). Datas da agenda são `DateOnly` e não
+  mudam.
 
 ---
 
@@ -317,7 +327,8 @@ Total: Marco 15h, Gabriel 14h, mais 2h juntos na tarefa 18.
   `Auth.InvalidCredentials` (401 — mesma mensagem para e-mail inexistente e senha errada).
 - **Profissional:** o cadastro já cria o `ProfessionalProfile` vazio, preenchido depois na tela "Meu Perfil e Agenda".
 - **Chave de assinatura:** `Jwt:Key` (mínimo 32 bytes). Em dev já vem configurada; fora de dev, defina `Jwt__Key`
-  (no Docker: `JWT_KEY` no `.env`). Sem chave válida a API não sobe.
+  (no Docker: `JWT_KEY` no `.env`). Sem chave válida a API não sobe, e **fora de `Development` a chave pública de
+  desenvolvimento é recusada** (`JwtOptions.DevelopmentKey`).
 
 ## Pontos ainda em aberto (`[A VERIFICAR]` no planejamento)
 

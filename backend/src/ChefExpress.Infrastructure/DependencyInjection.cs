@@ -10,6 +10,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -17,7 +18,8 @@ namespace ChefExpress.Infrastructure;
 
 public static class DependencyInjection
 {
-    public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
+    public static IServiceCollection AddInfrastructure(
+        this IServiceCollection services, IConfiguration configuration, IHostEnvironment environment)
     {
         var dbOptions = services.AddSettings<DatabaseOptions>(configuration, DatabaseOptions.SectionName);
 
@@ -37,7 +39,7 @@ public static class DependencyInjection
         services.AddScoped<DevDataSeeder>();
 
         // Authentication adapters
-        services.AddSettings<JwtOptions>(configuration, JwtOptions.SectionName).EnsureValid();
+        services.AddSettings<JwtOptions>(configuration, JwtOptions.SectionName).EnsureValid(environment.IsDevelopment());
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<ITokenService, JwtTokenService>();
         services.AddSingleton<IPasswordHasher, PasswordHasher>();
