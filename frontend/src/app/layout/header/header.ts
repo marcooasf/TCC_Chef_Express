@@ -7,6 +7,7 @@ import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { ROLE_LABELS } from '../../core/auth/auth.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { BrandMark } from '../../shared/brand-mark/brand-mark';
+import { initials } from '../../shared/initials/initials';
 
 interface NavLink {
   path: string;
@@ -37,12 +38,7 @@ export class Header {
     const user = this.user();
     return user ? ROLE_LABELS[user.role] : '';
   });
-  protected readonly initials = computed(() => {
-    const parts = (this.user()?.name ?? '').trim().split(/\s+/).filter(Boolean);
-    const first = parts[0]?.[0] ?? '';
-    const last = parts.length > 1 ? parts[parts.length - 1][0] : '';
-    return (first + last).toUpperCase();
-  });
+  protected readonly initials = computed(() => initials(this.user()?.name));
 
   /** Main navigation, by profile. */
   protected readonly links = computed<NavLink[]>(() => {

@@ -1,0 +1,139 @@
+@switch (state().status) {
+  @case ('loading') {
+    <div class="container page" aria-busy="true">
+      <div class="skeleton head-skeleton"></div>
+      <div class="layout">
+        <div class="skeleton body-skeleton"></div>
+        <div class="skeleton side-skeleton"></div>
+      </div>
+    </div>
+  }
+  @case ('error') {
+    <section class="container section missing">
+      <span class="missing-icon"><mat-icon>person_off</mat-icon></span>
+      @if ($any(state()).error.status === 404) {
+        <h1>Profissional não encontrado</h1>
+        <p class="lead">O perfil pode ter sido removido ou ainda não está completo.</p>
+      } @else {
+        <h1>Não foi possível carregar o perfil</h1>
+        <p class="lead">{{ $any(state()).error.message }}</p>
+      }
+      <a mat-flat-button routerLink="/buscar">Voltar à busca</a>
+    </section>
+  }
+  @case ('done') {
+    @let p = $any(state()).profile;
+    <div class="container page">
+      <a mat-button routerLink="/buscar" class="back">
+        <mat-icon>arrow_back</mat-icon>
+        Voltar à busca
+      </a>
+
+      <header class="hero">
+        <span class="avatar" aria-hidden="true">{{ initials() }}</span>
+        <div class="identity">
+          <span class="eyebrow">Profissional de gastronomia</span>
+          <h1>{{ p.name }}</h1>
+          <ul class="facts">
+            <li>
+              <mat-icon>location_on</mat-icon>
+              {{ p.neighborhood ? p.neighborhood + ' · ' : '' }}{{ p.city }}, {{ p.state }}
+            </li>
+            <li>
+              <mat-icon>star</mat-icon>
+              @if (p.reviewCount > 0) {
+                <span class="numeric">{{ p.averageRating }} ({{ p.reviewCount }} avaliações)</span>
+              } @else {
+                Ainda sem avaliações
+              }
+            </li>
+            @if (memberSince(); as since) {
+              <li>
+                <mat-icon>calendar_today</mat-icon>
+                Na plataforma desde {{ since | date: "MMMM 'de' y" }}
+              </li>
+            }
+          </ul>
+        </div>
+      </header>
+
+      <div class="layout">
+        <div class="content">
+          <section aria-labelledby="about-title">
+            <h2 id="about-title">Sobre</h2>
+            <p class="about">
+              {{ p.description || 'Este profissional ainda não escreveu uma descrição.' }}
+            </p>
+          </section>
+
+          <section aria-labelledby="skills-title">
+            <h2 id="skills-title">Habilidades</h2>
+            <ul class="skills">
+              @for (skill of p.skills; track skill.id) {
+                <li><mat-icon>check</mat-icon>{{ skill.name }}</li>
+              }
+            </ul>
+          </section>
+
+          <section aria-labelledby="reviews-title">
+            <h2 id="reviews-title">Avaliações</h2>
+            <div class="reviews-empty">
+              <mat-icon>reviews</mat-icon>
+              <p>
+                <strong>Nenhuma avaliação ainda.</strong>
+                <span class="muted"
+                  >As notas aparecem aqui depois dos primeiros serviços concluídos.</span
+                >
+              </p>
+            </div>
+          </section>
+        </div>
+
+        <aside class="panel booking" aria-labelledby="booking-title">
+          <div class="price-row">
+            <span class="label">A partir de</span>
+            <strong class="price numeric">{{
+              p.basePrice | currency: 'BRL' : 'symbol' : '1.0-2'
+            }}</strong>
+            <span class="muted hint">O valor final vem na proposta do profissional.</span>
+          </div>
+
+          <h2 id="booking-title" class="booking-title">Escolha um dia livre</h2>
+          @if (p.availableDates.length > 0) {
+            <mat-calendar
+              class="calendar"
+              [selected]="selected()"
+              (selectedChange)="select($event)"
+              [startAt]="selected() ?? firstFreeDay()"
+              [minDate]="today"
+              [maxDate]="lastFreeDay()"
+              [dateFilter]="isFree"
+              [dateClass]="dayClass"
+            />
+            <p class="legend"><span class="dot" aria-hidden="true"></span> Dias livres</p>
+          } @else {
+            <p class="muted no-dates">Sem dias livres no momento. Volte mais tarde.</p>
+          }
+
+          @if (user()?.role === 'Professional') {
+            <p class="form-alert info">
+              <mat-icon>info</mat-icon>
+              <span>Para contratar, entre com uma conta de cliente.</span>
+            </p>
+          } @else {
+            <button mat-flat-button class="cta" [disabled]="!selected()" (click)="requestOrder()">
+              @if (selected(); as day) {
+                Solicitar para {{ day | date: 'EEE, dd/MM' }}
+              } @else {
+                Escolha um dia para continuar
+              }
+            </button>
+            <p class="muted fine">
+              Você combina os detalhes no chat e só paga depois de aceitar a proposta.
+            </p>
+          }
+        </aside>
+      </div>
+    </div>
+  }
+}

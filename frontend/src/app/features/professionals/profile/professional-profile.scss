@@ -1,0 +1,237 @@
+.page {
+  padding-block: var(--space-5) var(--space-9);
+}
+
+.back {
+  margin-left: calc(-1 * var(--space-3));
+}
+
+.hero {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  padding-block: var(--space-5) var(--space-6);
+  border-bottom: var(--hairline);
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  background: var(--mat-sys-primary-container);
+  color: var(--mat-sys-on-primary-container);
+  font-family: var(--font-display);
+  font-size: 2rem;
+}
+
+.identity {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  gap: var(--space-7);
+  align-items: start;
+  margin-top: var(--space-6);
+}
+
+.content {
+  display: grid;
+  gap: var(--space-7);
+
+  h2 {
+    margin-bottom: var(--space-3);
+    font-size: 1.375rem;
+  }
+}
+
+.about {
+  white-space: pre-line;
+  line-height: 1.7;
+}
+
+.skills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px var(--space-3);
+    border: var(--hairline);
+    border-radius: var(--radius-sm);
+    background: var(--mat-sys-surface-container-lowest);
+    font: var(--mat-sys-label-large);
+  }
+  mat-icon {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+    color: var(--mat-sys-secondary);
+  }
+}
+
+.reviews-empty {
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border: 1px dashed var(--mat-sys-outline-variant);
+  border-radius: var(--radius-md);
+
+  mat-icon {
+    color: var(--mat-sys-tertiary);
+  }
+  p {
+    display: grid;
+    gap: 2px;
+  }
+}
+
+.booking {
+  position: sticky;
+  top: calc(var(--header-height) + var(--space-4));
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  box-shadow: var(--shadow-md);
+}
+
+.price-row {
+  display: grid;
+  gap: var(--space-1);
+  padding-bottom: var(--space-4);
+  border-bottom: var(--hairline);
+}
+
+.label {
+  font: var(--mat-sys-label-small);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.price {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 500;
+  line-height: 1.15;
+}
+
+.hint,
+.fine {
+  font: var(--mat-sys-body-small);
+}
+
+.booking-title {
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.calendar {
+  margin-inline: calc(-1 * var(--space-2));
+}
+
+.legend {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--mat-sys-secondary-container);
+  border: 1px solid var(--mat-sys-secondary);
+}
+
+.cta {
+  width: 100%;
+  text-transform: none;
+}
+
+.skeleton {
+  border-radius: var(--radius-lg);
+  background: var(--mat-sys-surface-container-low);
+}
+.head-skeleton {
+  height: 140px;
+  margin-top: var(--space-7);
+}
+.body-skeleton {
+  height: 360px;
+}
+.side-skeleton {
+  height: 520px;
+}
+
+.missing {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  text-align: center;
+}
+
+.missing-icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--mat-sys-surface-container);
+}
+
+@media (max-width: 960px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+  .booking {
+    position: static;
+  }
+}
+
+@media (max-width: 560px) {
+  .hero {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .avatar {
+    width: 64px;
+    height: 64px;
+    font-size: 1.5rem;
+  }
+}

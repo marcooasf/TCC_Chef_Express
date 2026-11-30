@@ -36,10 +36,10 @@
 
       <mat-form-field appearance="outline" class="full">
         <mat-label>Habilidade</mat-label>
-        <mat-select formControlName="skill">
-          <mat-option value="">Qualquer habilidade</mat-option>
-          @for (skill of skills; track skill) {
-            <mat-option [value]="skill">{{ skill }}</mat-option>
+        <mat-select formControlName="skillId">
+          <mat-option [value]="null">Qualquer habilidade</mat-option>
+          @for (skill of skills(); track skill.id) {
+            <mat-option [value]="skill.id">{{ skill.name }}</mat-option>
           }
         </mat-select>
         <mat-icon matPrefix>restaurant_menu</mat-icon>

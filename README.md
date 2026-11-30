@@ -6,7 +6,7 @@ TCC Devs2Blu. Plataforma que conecta clientes a profissionais de gastronomia aut
 |------------|-------------------------------------------------------|----------------------------|---------------------|
 | Back-end   | C# / .NET 10 (API REST) + EF Core 9 (Pomelo)          | [`backend/`](backend/)     | 🟡 fundação + login |
 | Banco      | MariaDB 11.8                                          | `docker-compose.yml`       | ✅                  |
-| Front-end  | Angular 22 + Angular Material (tema próprio)          | [`frontend/`](frontend/)   | 🟡 base + login     |
+| Front-end  | Angular 22 + Angular Material (tema próprio)          | [`frontend/`](frontend/)   | 🟡 login + busca    |
 | Infra      | Docker Compose + GitHub Actions (K8s planejado)       | [`infra/`](infra/)         | 🟡 parcial          |
 
 ## Fluxo de trabalho
@@ -282,8 +282,8 @@ geolocalização, que é a base da busca.
 | 7  | Rotas da agenda de datas livres (C#)              | 2h    | Marco       | ⏳     |
 | 8  | Tela "Meu perfil e agenda" (Angular)              | 3h    | Marco       | ⏳     |
 | 9  | Busca com filtros combinados (C# + MariaDB)       | 3h    | Gabriel     | ✅     |
-| 10 | Tela de busca de profissionais (Angular)          | 3h    | Gabriel     | ⏳     |
-| 11 | Tela do perfil público do profissional (Angular)  | 2h    | Gabriel     | ⏳     |
+| 10 | Tela de busca de profissionais (Angular)          | 3h    | Gabriel     | ✅     |
+| 11 | Tela do perfil público do profissional (Angular)  | 2h    | Gabriel     | ✅     |
 | 12 | Tabelas de pedidos e mensagens (C# + MariaDB)     | 2h    | Marco       | ⏳     |
 | 13 | Rotas de conversa e proposta, com a taxa (C#)     | 3h    | Marco       | ⏳     |
 | 14 | Tela de negociação / chat do pedido (Angular)     | 3h    | Marco       | ⏳     |

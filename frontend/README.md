@@ -29,7 +29,9 @@ src/app/
   core/
     api/        erros da API (ProblemDetails → mensagens e erros por campo)
     auth/       sessão JWT (AuthService), interceptor, guards e navegação pós-login (homeFor, safeRedirect)
-    config/     nome do app (brand.ts) e habilidades
+    config/     nome do app (brand.ts) e lista de UFs
+    dates/      dias da agenda ("yyyy-MM-dd") ↔ Date local, sem deslocar o fuso
+    professionals/  cliente da API de busca/perfil e os filtros na URL (search-filters.ts)
     locale/     pt-BR: datas, moeda R$, datepicker
   layout/       cabeçalho e rodapé
   features/     uma pasta por tela (home, auth/login, auth/register, ...)
@@ -73,8 +75,9 @@ Direção: **calor** (terracota, creme, sálvia, açafrão) e **precisão** (lin
 | `/`                  | Início                       | ✅                     |
 | `/entrar`            | Login                        | ✅ (tarefa 5)          |
 | `/cadastro`          | Cadastro (Cliente/Profissional, `?perfil=profissional`) | ✅ (tarefa 5) |
-| `/buscar`            | Busca com filtros            | em construção (9, 10)  |
-| `/profissionais/:id` | Perfil público               | em construção (11)     |
+| `/buscar`            | Busca com filtros (na URL: `habilidade`, `data`, `uf`, `cidade`, `precoMax`, `lat`/`lon`/`raio`, `pagina`) | ✅ (tarefa 10) |
+| `/profissionais/:id` | Perfil público com calendário de dias livres (`?data=` pré-seleciona) | ✅ (tarefa 11) |
+| `/pedidos/novo`      | Novo pedido (`?profissional=&data=`, só cliente) | em construção (12–14) |
 | `/meu-perfil`        | Meu perfil e agenda          | em construção (6–8)    |
 | `/pedidos`           | Pedidos, chat e proposta     | em construção (12–17)  |
 
