@@ -33,6 +33,7 @@ public static class DependencyInjection
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<AppDbContext>());
         // Repositories (one per module)
         services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<IProfessionalSearchRepository, ProfessionalSearchRepository>();
         services.AddScoped<DevDataSeeder>();
 
         // Authentication adapters

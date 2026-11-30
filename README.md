@@ -229,6 +229,30 @@ Nada de geocodificação em massa: só chamamos ao salvar um perfil, nunca duran
 | POST   | `/api/auth/register` | Cadastro (Cliente ou Profissional); já devolve o token |
 | POST   | `/api/auth/login`    | Login com e-mail e senha                               |
 | GET    | `/api/auth/me`       | Usuário logado (exige `Authorization: Bearer <token>`) |
+| GET    | `/api/skills`        | Habilidades gastronômicas                              |
+| GET    | `/api/professionals` | Busca com filtros (pública), paginada                  |
+| GET    | `/api/professionals/{id}` | Perfil público do profissional                    |
+
+### Busca de profissionais (tarefa 9)
+
+`GET /api/professionals` — todos os filtros são opcionais e se somam:
+
+| Parâmetro | Exemplo | Regra |
+|-----------|---------|-------|
+| `skillId` | `4` | Tem a habilidade (ids em `GET /api/skills`) |
+| `date` | `2026-12-06` | Livre **e não reservado** nesse dia; de hoje em diante |
+| `maxPrice` | `300` | Preço base até esse valor |
+| `state`, `city` | `SC`, `Blumenau` | UF e cidade (ignora maiúsculas e acentos: `jaragua` = `Jaraguá`) |
+| `latitude`, `longitude`, `radiusKm` | `-26.92`, `-49.07`, `15` | Até X km de um ponto (padrão 30, máx. 300); ordena por distância e devolve `distanceKm` |
+| `page`, `pageSize` | `1`, `12` | Paginação (máx. 50 por página) |
+
+- Só entram perfis **completos** (cidade, UF, preço e ao menos uma habilidade) com **algum dia livre de hoje em diante**.
+- Sem ponto de referência, a ordem é **preço (menor primeiro)**. Perfis sem coordenadas só aparecem pelo filtro de cidade/UF.
+- "Hoje" segue o **horário de Brasília**, não o relógio do servidor (que no Docker está em UTC).
+- Resposta: `{ items, page, pageSize, totalCount, totalPages }`; cada item traz `nextAvailableDate`
+  (a data filtrada ou o próximo dia livre). `averageRating`/`reviewCount` ficam vazios até a tarefa 16.
+- `GET /api/professionals/{id}`: mesmos dados + `availableDates` (próximos dias livres) e `memberSince`;
+  `404 Professional.NotFound` se o perfil não existir ou estiver incompleto.
 
 Exemplos prontos em `backend/src/ChefExpress.Api/ChefExpress.Api.http`.
 
@@ -257,7 +281,7 @@ geolocalização, que é a base da busca.
 | 6  | Rotas de perfil e habilidades (C#)                | 2h    | Marco       | ⏳     |
 | 7  | Rotas da agenda de datas livres (C#)              | 2h    | Marco       | ⏳     |
 | 8  | Tela "Meu perfil e agenda" (Angular)              | 3h    | Marco       | ⏳     |
-| 9  | Busca com filtros combinados (C# + MariaDB)       | 3h    | Gabriel     | ⏳     |
+| 9  | Busca com filtros combinados (C# + MariaDB)       | 3h    | Gabriel     | ✅     |
 | 10 | Tela de busca de profissionais (Angular)          | 3h    | Gabriel     | ⏳     |
 | 11 | Tela do perfil público do profissional (Angular)  | 2h    | Gabriel     | ⏳     |
 | 12 | Tabelas de pedidos e mensagens (C# + MariaDB)     | 2h    | Marco       | ⏳     |

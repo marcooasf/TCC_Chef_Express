@@ -31,3 +31,19 @@ Content-Type: application/json
 ### Usuário logado (usa o token do login acima)
 GET {{api}}/api/auth/me
 Authorization: Bearer {{login.response.body.accessToken}}
+
+### Habilidades (filtro da busca)
+GET {{api}}/api/skills
+
+### Busca: todos os perfis com algum dia livre (mais baratos primeiro)
+# @name search
+GET {{api}}/api/professionals
+
+### Busca: Jantar Executivo em Blumenau/SC, até R$ 300
+GET {{api}}/api/professionals?skillId=4&state=SC&city=Blumenau&maxPrice=300
+
+### Busca: até 15 km do centro de Blumenau (mais perto primeiro), livre numa data
+GET {{api}}/api/professionals?latitude=-26.9196&longitude=-49.0658&radiusKm=15&date=2026-12-06
+
+### Perfil público (primeiro resultado da busca acima)
+GET {{api}}/api/professionals/{{search.response.body.items[0].id}}

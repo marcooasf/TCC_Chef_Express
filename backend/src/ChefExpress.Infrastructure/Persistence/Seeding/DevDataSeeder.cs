@@ -1,4 +1,5 @@
 using ChefExpress.Application.Abstractions.Authentication;
+using ChefExpress.Application.Common;
 using ChefExpress.Domain.Geography;
 using ChefExpress.Domain.Professionals;
 using ChefExpress.Domain.Users;
@@ -23,7 +24,7 @@ internal sealed class DevDataSeeder(AppDbContext db, IPasswordHasher passwordHas
             return;
 
         var skills = await db.Skills.ToDictionaryAsync(s => s.Id, cancellationToken);
-        var today = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
+        var today = clock.Today();
         var passwordHash = passwordHasher.Hash(DevSeedData.Password);
 
         foreach (var account in missing)

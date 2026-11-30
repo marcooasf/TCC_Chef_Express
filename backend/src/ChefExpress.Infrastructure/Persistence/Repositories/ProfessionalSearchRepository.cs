@@ -1,0 +1,134 @@
+using ChefExpress.Application.Abstractions.Persistence;
+using ChefExpress.Application.Common;
+using ChefExpress.Application.Professionals.Search;
+using ChefExpress.Domain.Geography;
+using ChefExpress.Domain.Professionals;
+using ChefExpress.Infrastructure.Persistence.Queries;
+
+using Microsoft.EntityFrameworkCore;
+
+namespace ChefExpress.Infrastructure.Persistence.Repositories;
+
+/// <summary>
+/// Search and public profile, fully in SQL (filters, count, sort and page). City comparisons rely on the
+/// column collation (MariaDB's default utf8mb4 collation ignores case and accents: "jaragua" = "Jaraguá").
+/// </summary>
+internal sealed class ProfessionalSearchRepository(AppDbContext db) : IProfessionalSearchRepository
+{
+    private const int PublicProfileMaxDates = 90;
+
+    public async Task<PagedResult<ProfessionalCard>> SearchAsync(
+        ProfessionalSearchCriteria criteria, CancellationToken cancellationToken = default)
+    {
+        var today = criteria.Today;
+        var query = Listed(db.ProfessionalProfiles.AsNoTracking())
+            .Where(p => p.AvailableDates.Any(d => !d.IsBooked && d.Date >= today));
+
+        if (criteria.SkillId is { } skillId)
+            query = query.Where(p => p.Skills.Any(s => s.Id == skillId));
+        if (criteria.Date is { } date)
+            query = query.Where(p => p.AvailableDates.Any(d => d.Date == date && !d.IsBooked));
+        if (criteria.MaxPrice is { } maxPrice)
+            query = query.Where(p => p.BasePrice <= maxPrice);
+        if (criteria.State is { } state)
+            query = query.Where(p => p.State == state);
+        if (criteria.City is { } city)
+            query = query.Where(p => p.City == city);
+        if (criteria.Origin is { } origin)
+            query = query.WithinRadius(origin, criteria.RadiusKm);
+
+        var total = await query.CountAsync(cancellationToken);
+        if (total == 0)
+            return new PagedResult<ProfessionalCard>([], criteria.Page, criteria.PageSize, 0);
+
+        var ordered = criteria.Origin is { } point
+            ? query.OrderByDistanceFrom(point).ThenBy(p => p.Id)
+            : query.OrderBy(p => p.BasePrice).ThenBy(p => p.User.Name).ThenBy(p => p.Id);
+
+        var firstDay = criteria.Date ?? today;
+        var rows = await ordered
+            .Skip((criteria.Page - 1) * criteria.PageSize)
+            .Take(criteria.PageSize)
+            .Select(p => new
+            {
+                p.Id,
+                p.User.Name,
+                p.Description,
+                p.City,
+                p.State,
+                p.Neighborhood,
+                p.BasePrice,
+                p.Latitude,
+                p.Longitude,
+                Skills = p.Skills.OrderBy(s => s.Name).Select(s => new SkillResponse(s.Id, s.Name)).ToList(),
+                NextDate = p.AvailableDates
+                    .Where(d => !d.IsBooked && d.Date >= firstDay)
+                    .OrderBy(d => d.Date)
+                    .Select(d => (DateOnly?)d.Date)
+                    .FirstOrDefault(),
+            })
+            .AsSplitQuery()
+            .ToListAsync(cancellationToken);
+
+        var items = rows.Select(r => new ProfessionalCard(
+            r.Id,
+            r.Name,
+            r.Description,
+            r.City,
+            r.State,
+            r.Neighborhood,
+            r.BasePrice,
+            r.Skills,
+            r.NextDate,
+            criteria.Origin is { } from && r.Latitude is { } lat && r.Longitude is { } lon
+                ? Math.Round(from.DistanceKmTo(new GeoPoint(lat, lon)), 1)
+                : null,
+            AverageRating: null,
+            ReviewCount: 0)).ToList();
+
+        return new PagedResult<ProfessionalCard>(items, criteria.Page, criteria.PageSize, total);
+    }
+
+    public async Task<ProfessionalPublicProfile?> GetPublicProfileAsync(
+        Guid profileId, DateOnly today, CancellationToken cancellationToken = default)
+    {
+        var row = await Listed(db.ProfessionalProfiles.AsNoTracking())
+            .Where(p => p.Id == profileId)
+            .Select(p => new
+            {
+                p.Id,
+                p.User.Name,
+                p.Description,
+                p.City,
+                p.State,
+                p.Neighborhood,
+                p.BasePrice,
+                MemberSince = p.User.CreatedAt,
+                Skills = p.Skills.OrderBy(s => s.Name).Select(s => new SkillResponse(s.Id, s.Name)).ToList(),
+                Dates = p.AvailableDates
+                    .Where(d => !d.IsBooked && d.Date >= today)
+                    .OrderBy(d => d.Date)
+                    .Select(d => d.Date)
+                    .Take(PublicProfileMaxDates)
+                    .ToList(),
+            })
+            .AsSplitQuery()
+            .FirstOrDefaultAsync(cancellationToken);
+
+        return row is null
+            ? null
+            : new ProfessionalPublicProfile(
+                row.Id, row.Name, row.Description, row.City, row.State, row.Neighborhood, row.BasePrice,
+                row.Skills, row.Dates, AverageRating: null, ReviewCount: 0, row.MemberSince);
+    }
+
+    public async Task<IReadOnlyList<SkillResponse>> GetSkillsAsync(CancellationToken cancellationToken = default) =>
+        await db.Skills.AsNoTracking()
+            .OrderBy(s => s.Name)
+            .Select(s => new SkillResponse(s.Id, s.Name))
+            .ToListAsync(cancellationToken);
+
+    /// <summary>Profiles complete enough to be shown: address, price and at least one skill.</summary>
+    private static IQueryable<ProfessionalProfile> Listed(IQueryable<ProfessionalProfile> query) =>
+        query.Where(p => p.City != "" && p.State != "" && p.BasePrice > 0 && p.Skills.Any());
+}
