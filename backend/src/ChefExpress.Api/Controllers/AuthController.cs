@@ -47,7 +47,7 @@ public sealed class AuthController(IAuthService auth) : ControllerBase
             return Unauthorized();
 
         var result = await auth.GetCurrentUserAsync(userId, cancellationToken);
-      
+
         return result.IsSuccess ? Ok(result.Value) : Unauthorized();
     }
 }
