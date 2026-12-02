@@ -1,5 +1,8 @@
 using System.Text;
 
+using ChefExpress.Application.Abstractions.Authentication;
+
+using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 
 namespace ChefExpress.Infrastructure.Authentication;
@@ -17,6 +20,22 @@ public sealed class JwtOptions
     public int ExpirationMinutes { get; init; } = 120;
 
     public SymmetricSecurityKey GetSigningKey() => new(Encoding.UTF8.GetBytes(Key));
+
+    /// <summary>
+    /// Rules used to check an incoming token. Kept next to the signing settings so the API and the
+    /// tests check tokens exactly the same way. <see cref="TokenValidationParameters.RoleClaimType"/>
+    /// is what makes <c>[Authorize(Roles = nameof(UserRole.Professional))]</c> read the "role" claim.
+    /// </summary>
+    public TokenValidationParameters CreateValidationParameters() => new()
+    {
+        ValidIssuer = Issuer,
+        ValidAudience = Audience,
+        IssuerSigningKey = GetSigningKey(),
+        ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
+        ClockSkew = TimeSpan.FromSeconds(30),
+        NameClaimType = JwtRegisteredClaimNames.Name,
+        RoleClaimType = AuthClaims.Role
+    };
 
     /// <summary>Fails fast at startup instead of issuing unverifiable/weak tokens.</summary>
     public void EnsureValid()
