@@ -140,6 +140,8 @@ Por que assim:
   O campo `code` (ex.: `Profile.NotFound`) é estável e pode ser usado pelo Angular.
 - Exceções inesperadas viram `500` em ProblemDetails (`GlobalExceptionHandler`), sem vazar detalhes internos.
 - Datas da agenda são **dias fechados** (`DateOnly` → coluna `date`), conforme o Risco 2 do planejamento.
+  Cada dia guarda os **períodos** livres (`DayPeriods`: manhã, tarde, noite; flags na coluna `Periods`,
+  padrão = dia todo). Não há horário exato: o período é só uma faixa do dia.
 - Configuração sensível vem de **variáveis de ambiente** (`ConnectionStrings__Default`, ...).
   Cada seção de configuração tem uma classe `*Options` com `SectionName`, registrada como `IOptions<T>` (`AddSettings`).
 - **Formatação** segue o `.editorconfig` (ex.: `using` do `System` primeiro, em grupos). Antes do commit:
@@ -253,6 +255,7 @@ Nada de geocodificação em massa: só chamamos ao salvar um perfil, nunca duran
 |-----------|---------|-------|
 | `skillId` | `4` | Tem a habilidade (ids em `GET /api/skills`) |
 | `date` | `2026-12-06` | Livre **e não reservado** nesse dia; de hoje em diante |
+| `period` | `Evening` | Livre nesse período (`Morning` até 12h, `Afternoon` 12h–18h, `Evening` a partir das 18h): no dia de `date` ou, sem data, em algum dia futuro |
 | `maxPrice` | `300` | Preço base até esse valor |
 | `state`, `city` | `SC`, `Blumenau` | UF e cidade (ignora maiúsculas e acentos: `jaragua` = `Jaraguá`) |
 | `latitude`, `longitude`, `radiusKm` | `-26.92`, `-49.07`, `15` | Até X km de um ponto (padrão 30, máx. 300); ordena por distância e devolve `distanceKm` |
@@ -262,8 +265,8 @@ Nada de geocodificação em massa: só chamamos ao salvar um perfil, nunca duran
 - Sem ponto de referência, a ordem é **preço (menor primeiro)**. Perfis sem coordenadas só aparecem pelo filtro de cidade/UF.
 - "Hoje" segue o **horário de Brasília**, não o relógio do servidor (que no Docker está em UTC).
 - Resposta: `{ items, page, pageSize, totalCount, totalPages }`; cada item traz `nextAvailableDate`
-  (a data filtrada ou o próximo dia livre). `averageRating`/`reviewCount` ficam vazios até a tarefa 16.
-- `GET /api/professionals/{id}`: mesmos dados + `availableDates` (próximos dias livres) e `memberSince`;
+  (a data filtrada ou o próximo dia livre) e `nextAvailablePeriods` (períodos livres nesse dia, ex.: `["Morning","Evening"]`). `averageRating`/`reviewCount` ficam vazios até a tarefa 16.
+- `GET /api/professionals/{id}`: mesmos dados + `availableDates` (próximos dias livres, cada um `{ date, periods }`) e `memberSince`;
   `404 Professional.NotFound` se o perfil não existir ou estiver incompleto.
 
 Exemplos prontos em `backend/src/ChefExpress.Api/ChefExpress.Api.http`.

@@ -21,13 +21,15 @@ internal sealed class ProfessionalSearchRepository(AppDbContext db) : IProfessio
         ProfessionalSearchCriteria criteria, CancellationToken cancellationToken = default)
     {
         var today = criteria.Today;
+        // None matches every day ((x & 0) == 0), so "no period filter" needs no separate query.
+        var period = criteria.Period ?? DayPeriods.None;
         var query = Listed(db.ProfessionalProfiles.AsNoTracking())
-            .Where(p => p.AvailableDates.Any(d => !d.IsBooked && d.Date >= today));
+            .Where(p => p.AvailableDates.Any(d => !d.IsBooked && d.Date >= today && (d.Periods & period) == period));
 
         if (criteria.SkillId is { } skillId)
             query = query.Where(p => p.Skills.Any(s => s.Id == skillId));
         if (criteria.Date is { } date)
-            query = query.Where(p => p.AvailableDates.Any(d => d.Date == date && !d.IsBooked));
+            query = query.Where(p => p.AvailableDates.Any(d => d.Date == date && !d.IsBooked && (d.Periods & period) == period));
         if (criteria.MaxPrice is { } maxPrice)
             query = query.Where(p => p.BasePrice <= maxPrice);
         if (criteria.State is { } state)
@@ -53,6 +55,7 @@ internal sealed class ProfessionalSearchRepository(AppDbContext db) : IProfessio
             {
                 p.Id,
                 p.User.Name,
+                p.PhotoUrl,
                 p.Description,
                 p.City,
                 p.State,
@@ -61,10 +64,16 @@ internal sealed class ProfessionalSearchRepository(AppDbContext db) : IProfessio
                 p.Latitude,
                 p.Longitude,
                 Skills = p.Skills.OrderBy(s => s.Name).Select(s => new SkillResponse(s.Id, s.Name)).ToList(),
+                // Two scalar subqueries: MariaDB has no LATERAL join for a "first row" projection.
                 NextDate = p.AvailableDates
-                    .Where(d => !d.IsBooked && d.Date >= firstDay)
+                    .Where(d => !d.IsBooked && d.Date >= firstDay && (d.Periods & period) == period)
                     .OrderBy(d => d.Date)
                     .Select(d => (DateOnly?)d.Date)
+                    .FirstOrDefault(),
+                NextPeriods = p.AvailableDates
+                    .Where(d => !d.IsBooked && d.Date >= firstDay && (d.Periods & period) == period)
+                    .OrderBy(d => d.Date)
+                    .Select(d => (DayPeriods?)d.Periods)
                     .FirstOrDefault(),
             })
             .AsSplitQuery()
@@ -73,6 +82,7 @@ internal sealed class ProfessionalSearchRepository(AppDbContext db) : IProfessio
         var items = rows.Select(r => new ProfessionalCard(
             r.Id,
             r.Name,
+            r.PhotoUrl,
             r.Description,
             r.City,
             r.State,
@@ -80,6 +90,7 @@ internal sealed class ProfessionalSearchRepository(AppDbContext db) : IProfessio
             r.BasePrice,
             r.Skills,
             r.NextDate,
+            (r.NextPeriods ?? DayPeriods.None).Split(),
             criteria.Origin is { } from && r.Latitude is { } lat && r.Longitude is { } lon
                 ? Math.Round(from.DistanceKmTo(new GeoPoint(lat, lon)), 1)
                 : null,
@@ -98,6 +109,7 @@ internal sealed class ProfessionalSearchRepository(AppDbContext db) : IProfessio
             {
                 p.Id,
                 p.User.Name,
+                p.PhotoUrl,
                 p.Description,
                 p.City,
                 p.State,
@@ -108,7 +120,7 @@ internal sealed class ProfessionalSearchRepository(AppDbContext db) : IProfessio
                 Dates = p.AvailableDates
                     .Where(d => !d.IsBooked && d.Date >= today)
                     .OrderBy(d => d.Date)
-                    .Select(d => d.Date)
+                    .Select(d => new { d.Date, d.Periods })
                     .Take(PublicProfileMaxDates)
                     .ToList(),
             })
@@ -118,8 +130,9 @@ internal sealed class ProfessionalSearchRepository(AppDbContext db) : IProfessio
         return row is null
             ? null
             : new ProfessionalPublicProfile(
-                row.Id, row.Name, row.Description, row.City, row.State, row.Neighborhood, row.BasePrice,
-                row.Skills, row.Dates, AverageRating: null, ReviewCount: 0, row.MemberSince);
+                row.Id, row.Name, row.PhotoUrl, row.Description, row.City, row.State, row.Neighborhood, row.BasePrice,
+                row.Skills, row.Dates.Select(d => new AvailableDay(d.Date, d.Periods.Split())).ToList(),
+                AverageRating: null, ReviewCount: 0, row.MemberSince);
     }
 
     public async Task<IReadOnlyList<SkillResponse>> GetSkillsAsync(CancellationToken cancellationToken = default) =>

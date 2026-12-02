@@ -1,15 +1,21 @@
+using ChefExpress.Domain.Professionals;
+
 namespace ChefExpress.Infrastructure.Persistence.Seeding;
 
 /// <summary>A day already in a test profile's agenda.</summary>
-internal sealed record AgendaDay(DateOnly Date, bool Booked);
+internal sealed record AgendaDay(DateOnly Date, bool Booked, DayPeriods Periods = DayPeriods.All);
+
+/// <summary>An existing seed day whose free periods differ from the seed.</summary>
+internal sealed record PeriodChange(DateOnly Date, DayPeriods Periods);
 
 /// <summary>Changes that bring a test profile's agenda back to the seed, counted from today.</summary>
 internal sealed record AgendaPlan(
     IReadOnlyList<AgendaDay> ToAdd,
     IReadOnlyList<DateOnly> ToBook,
-    IReadOnlyList<DateOnly> ToRemove)
+    IReadOnlyList<DateOnly> ToRemove,
+    IReadOnlyList<PeriodChange> ToSetPeriods)
 {
-    public bool IsEmpty => ToAdd.Count == 0 && ToBook.Count == 0 && ToRemove.Count == 0;
+    public bool IsEmpty => ToAdd.Count == 0 && ToBook.Count == 0 && ToRemove.Count == 0 && ToSetPeriods.Count == 0;
 }
 
 /// <summary>
@@ -22,12 +28,14 @@ internal static class SeedAgenda
 {
     public static AgendaPlan Plan(IEnumerable<AgendaDay> current, IEnumerable<SeedDate> seed, DateOnly today)
     {
-        var existing = current.ToDictionary(d => d.Date, d => d.Booked);
-        var wanted = seed.ToDictionary(d => today.AddDays(d.DaysFromToday), d => d.Booked);
+        var days = current.ToDictionary(d => d.Date);
+        var existing = days.ToDictionary(d => d.Key, d => d.Value.Booked);
+        var seedDays = seed.ToDictionary(d => today.AddDays(d.DaysFromToday));
+        var wanted = seedDays.ToDictionary(d => d.Key, d => d.Value.Booked);
 
         var toAdd = wanted
             .Where(w => !existing.ContainsKey(w.Key))
-            .Select(w => new AgendaDay(w.Key, w.Value))
+            .Select(w => new AgendaDay(w.Key, w.Value, seedDays[w.Key].Periods))
             .OrderBy(d => d.Date)
             .ToList();
 
@@ -43,6 +51,12 @@ internal static class SeedAgenda
             .Order()
             .ToList();
 
-        return new AgendaPlan(toAdd, toBook, toRemove);
+        var toSetPeriods = seedDays
+            .Where(w => days.TryGetValue(w.Key, out var day) && day.Periods != w.Value.Periods)
+            .Select(w => new PeriodChange(w.Key, w.Value.Periods))
+            .OrderBy(c => c.Date)
+            .ToList();
+
+        return new AgendaPlan(toAdd, toBook, toRemove, toSetPeriods);
     }
 }

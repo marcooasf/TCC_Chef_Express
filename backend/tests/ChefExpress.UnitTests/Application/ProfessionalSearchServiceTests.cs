@@ -3,6 +3,7 @@ using ChefExpress.Application.Common;
 using ChefExpress.Application.Professionals;
 using ChefExpress.Application.Professionals.Search;
 using ChefExpress.Domain.Geography;
+using ChefExpress.Domain.Professionals;
 
 namespace ChefExpress.UnitTests.Application;
 
@@ -27,7 +28,7 @@ public sealed class ProfessionalSearchServiceTests
 
         Assert.True(result.IsSuccess);
         Assert.Equal(
-            new ProfessionalSearchCriteria(Today, null, null, null, null, null, null, 30, 1, 12),
+            new ProfessionalSearchCriteria(Today, null, null, null, null, null, null, null, 30, 1, 12),
             repository.LastCriteria);
     }
 
@@ -37,16 +38,17 @@ public sealed class ProfessionalSearchServiceTests
         var (service, repository) = Create();
 
         await service.SearchAsync(new ProfessionalSearchRequest(
-            SkillId: 2, Date: Today, MaxPrice: 300, State: " sc ", City: "  Blumenau ",
+            SkillId: 2, Date: Today, Period: DayPeriods.Evening, MaxPrice: 300, State: " sc ", City: "  Blumenau ",
             Latitude: -26.9, Longitude: -49.06, RadiusKm: 10, Page: 2, PageSize: 6));
 
         Assert.Equal(
-            new ProfessionalSearchCriteria(Today, 2, Today, 300, "SC", "Blumenau", new GeoPoint(-26.9, -49.06), 10, 2, 6),
+            new ProfessionalSearchCriteria(Today, 2, Today, DayPeriods.Evening, 300, "SC", "Blumenau", new GeoPoint(-26.9, -49.06), 10, 2, 6),
             repository.LastCriteria);
     }
 
     [Theory]
     [InlineData("date")]
+    [InlineData("period")]
     [InlineData("maxPrice")]
     [InlineData("state")]
     [InlineData("skillId")]
@@ -58,6 +60,7 @@ public sealed class ProfessionalSearchServiceTests
         var request = field switch
         {
             "date" => new ProfessionalSearchRequest(Date: Today.AddDays(-1)),
+            "period" => new ProfessionalSearchRequest(Period: (DayPeriods)8),
             "maxPrice" => new ProfessionalSearchRequest(MaxPrice: 0),
             "state" => new ProfessionalSearchRequest(State: "XX"),
             "skillId" => new ProfessionalSearchRequest(SkillId: 0),

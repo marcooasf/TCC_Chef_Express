@@ -28,7 +28,7 @@ internal sealed class DevDataSeeder(AppDbContext db, IPasswordHasher passwordHas
             logger.LogInformation("Development seed: created {Count} test account(s) (password: {Password}).",
                 created, DevSeedData.Password);
         if (refreshed > 0)
-            logger.LogInformation("Development seed: moved the agenda of {Count} test profile(s) to {Today}.",
+            logger.LogInformation("Development seed: refreshed the agenda/photo of {Count} test profile(s) for {Today}.",
                 refreshed, today);
     }
 
@@ -71,9 +71,15 @@ internal sealed class DevDataSeeder(AppDbContext db, IPasswordHasher passwordHas
         var refreshed = 0;
         foreach (var profile in profiles)
         {
-            var current = profile.AvailableDates.Select(d => new AgendaDay(d.Date, d.IsBooked));
-            var plan = SeedAgenda.Plan(current, seedByEmail[profile.User.Email].Dates, today);
-            if (plan.IsEmpty)
+            var seed = seedByEmail[profile.User.Email];
+            // Photo added to the seed after the account was created.
+            var photoChanged = profile.PhotoUrl != seed.PhotoUrl;
+            if (photoChanged)
+                profile.SetPhotoUrl(seed.PhotoUrl);
+
+            var current = profile.AvailableDates.Select(d => new AgendaDay(d.Date, d.IsBooked, d.Periods));
+            var plan = SeedAgenda.Plan(current, seed.Dates, today);
+            if (plan.IsEmpty && !photoChanged)
                 continue;
 
             Apply(profile, plan);
@@ -95,9 +101,12 @@ internal sealed class DevDataSeeder(AppDbContext db, IPasswordHasher passwordHas
         foreach (var date in plan.ToBook)
             profile.AvailableDates.First(d => d.Date == date).Book();
 
+        foreach (var change in plan.ToSetPeriods)
+            profile.AvailableDates.First(d => d.Date == change.Date).SetPeriods(change.Periods);
+
         foreach (var day in plan.ToAdd)
         {
-            var added = profile.AddAvailableDate(day.Date);
+            var added = profile.AddAvailableDate(day.Date, day.Periods);
             if (day.Booked)
                 added.Book();
         }
@@ -106,6 +115,7 @@ internal sealed class DevDataSeeder(AppDbContext db, IPasswordHasher passwordHas
     private void Fill(ProfessionalProfile profile, SeedProfile data, Dictionary<int, Skill> skills, DateOnly today)
     {
         profile.UpdateAddress(data.City, data.State, data.Neighborhood);
+        profile.SetPhotoUrl(data.PhotoUrl);
         if (data.Latitude is { } lat && data.Longitude is { } lon)
             profile.SetLocation(new GeoPoint(lat, lon));
 

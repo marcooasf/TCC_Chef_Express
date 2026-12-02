@@ -14,6 +14,8 @@ internal sealed class AvailableDateConfiguration : IEntityTypeConfiguration<Avai
 
         builder.Property(d => d.Date).HasColumnType("date").IsRequired();
         builder.Property(d => d.IsBooked).HasDefaultValue(false);
+        // Flags (DayPeriods). Days created before periods existed count as free all day.
+        builder.Property(d => d.Periods).HasDefaultValue(DayPeriods.All).HasSentinel(DayPeriods.None);
 
         // One row per professional per day
         builder.HasIndex(d => new { d.ProfessionalProfileId, d.Date }).IsUnique();

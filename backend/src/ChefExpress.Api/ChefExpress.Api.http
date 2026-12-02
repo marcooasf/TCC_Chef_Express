@@ -43,7 +43,7 @@ GET {{api}}/api/professionals
 GET {{api}}/api/professionals?skillId=4&state=SC&city=Blumenau&maxPrice=300
 
 ### Busca: até 15 km do centro de Blumenau (mais perto primeiro), livre numa data
-GET {{api}}/api/professionals?latitude=-26.9196&longitude=-49.0658&radiusKm=15&date=2026-12-06
+GET {{api}}/api/professionals?latitude=-26.9196&longitude=-49.0658&radiusKm=15&date=2026-12-06&period=Evening
 
 ### Perfil público (primeiro resultado da busca acima)
 GET {{api}}/api/professionals/{{search.response.body.items[0].id}}

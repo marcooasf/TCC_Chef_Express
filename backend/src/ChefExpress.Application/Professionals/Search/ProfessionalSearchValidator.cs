@@ -1,4 +1,5 @@
 using ChefExpress.Domain.Geography;
+using ChefExpress.Domain.Professionals;
 
 namespace ChefExpress.Application.Professionals.Search;
 
@@ -21,6 +22,9 @@ internal static class ProfessionalSearchValidator
 
         if (request.Date is { } date && date < today)
             errors["date"] = ["Escolha uma data de hoje em diante."];
+
+        if (request.Period is { } period && !period.IsValid())
+            errors["period"] = ["Período inválido. Use Morning, Afternoon ou Evening."];
 
         if (request.MaxPrice is <= 0)
             errors["maxPrice"] = ["O preço máximo deve ser maior que zero."];
@@ -66,6 +70,7 @@ internal static class ProfessionalSearchValidator
             today,
             request.SkillId,
             request.Date,
+            request.Period,
             request.MaxPrice,
             state,
             city,

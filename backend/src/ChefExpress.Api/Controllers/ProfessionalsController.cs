@@ -15,7 +15,8 @@ public sealed class ProfessionalsController(IProfessionalSearchService search) :
     /// <summary>
     /// Busca com filtros combinados (todos opcionais): habilidade, data livre, preço máximo, UF/cidade
     /// ou raio a partir de um ponto (latitude/longitude do navegador). Só aparecem perfis completos com
-    /// algum dia livre; com filtro de data, só quem está livre naquele dia.
+    /// algum dia livre; com filtro de data, só quem está livre naquele dia. O período (Morning, Afternoon ou
+    /// Evening) restringe aos dias livres naquele período.
     /// </summary>
     [HttpGet]
     [ProducesResponseType<PagedResult<ProfessionalCard>>(StatusCodes.Status200OK)]
