@@ -4,10 +4,10 @@ Resumo pra quem for continuar a tarefa 6 (rotas de perfil e especialidades do ch
 
 ## Situação em 02/12/2026
 
-- Branch: `marco/perfil-profissional`. Ela parte da `gabriel/search` (e não da main) pra evitar conflito no `ProfessionalProfile.cs`. O PR pra main só deve ser aberto depois que o PR da `gabriel/search` entrar na main.
+- Branch: `marco/perfil-profissional`. Começou a partir da `gabriel/search`; o PR #8 do Gabriel já entrou na main e a main foi juntada nesta branch, então o PR desta pode ser aberto pra main quando o passo 3 ficar pronto.
 - Passo 1 (Domain) feito: `UpdateDetails`, `SetSkills` e `IsComplete` no `ProfessionalProfile`. Detalhes em `passo-1-regras-do-perfil.md`.
 - Passo 2 (Application) feito: `MyProfileDtos`, `MyProfileValidator`, `MyProfileService`, `IProfessionalProfileRepository` e o `ProfessionalProfileRepository` na Infrastructure. Detalhes em `passo-2-caso-de-uso.md`.
-- 132 testes passando, `dotnet format` ok.
+- 144 testes passando, `dotnet format` ok.
 
 ## O que falta: passo 3 (Api)
 
