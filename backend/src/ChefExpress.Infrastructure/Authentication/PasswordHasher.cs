@@ -4,7 +4,6 @@ using Microsoft.AspNetCore.Identity;
 
 namespace ChefExpress.Infrastructure.Authentication;
 
-
 internal sealed class PasswordHasher : IPasswordHasher
 {
     private static readonly object User = new();

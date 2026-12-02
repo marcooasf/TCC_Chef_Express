@@ -46,7 +46,6 @@ public static class ServiceCollectionExtensions
                 .AllowAnyMethod()));
     }
 
-
     private static void AddJwtAuthentication(this IServiceCollection services)
     {
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
