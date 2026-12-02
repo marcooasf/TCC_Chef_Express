@@ -4,10 +4,11 @@ namespace ChefExpress.Application.Auth;
 
 public static class AuthErrors
 {
+    //Erro 409 Conflict: e-mail já cadastrado
     public static readonly Error EmailAlreadyInUse =
         new("Auth.EmailAlreadyInUse", "Este e-mail já está cadastrado.", ErrorType.Conflict);
 
-    /// <summary>Same message for unknown e-mail and wrong password, so accounts cannot be enumerated.</summary>
+    //Erro 401 Unauthorized: credenciais inválidas
     public static readonly Error InvalidCredentials =
         new("Auth.InvalidCredentials", "E-mail ou senha inválidos.", ErrorType.Unauthorized);
 
