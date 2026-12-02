@@ -4,7 +4,6 @@ using ChefExpress.Domain.Users;
 
 namespace ChefExpress.Application.Auth;
 
-
 internal static class AuthValidator
 {
     public const int PasswordMinLength = 8;
@@ -58,5 +57,5 @@ internal static class AuthValidator
     private static bool IsValidEmail(string value) =>
         MailAddress.TryCreate(value, out var address)
         && address.Address == value          // recusa formatos como "Ana <a@b.com>"
-        && address.Host.Contains('.');       // exige domínio com ponto (ex: gamil.com)
+        && address.Host.Contains('.');       // exige domínio com ponto (ex: gmail.com)
 }
