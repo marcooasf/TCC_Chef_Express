@@ -30,7 +30,7 @@ import { BrandMark } from '../../shared/brand-mark/brand-mark';
   `,
   styles: `
     .footer {
-      border-top: var(--hairline);
+      border-top: var(--ink-border);
       background: var(--mat-sys-surface-container-low);
       padding-top: var(--space-7);
     }
@@ -67,7 +67,7 @@ import { BrandMark } from '../../shared/brand-mark/brand-mark';
       flex-wrap: wrap;
       gap: var(--space-2);
       padding-block: var(--space-4);
-      border-top: var(--hairline);
+      border-top: var(--tear);
       font: var(--mat-sys-body-small);
       color: var(--mat-sys-on-surface-variant);
     }

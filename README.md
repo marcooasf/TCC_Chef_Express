@@ -6,7 +6,7 @@ TCC Devs2Blu. Plataforma que conecta clientes a profissionais de gastronomia aut
 |------------|-------------------------------------------------------|----------------------------|---------------------|
 | Back-end   | C# / .NET 10 (API REST) + EF Core 9 (Pomelo)          | [`backend/`](backend/)     | 🟡 fundação + login |
 | Banco      | MariaDB 11.8                                          | `docker-compose.yml`       | ✅                  |
-| Front-end  | Angular 22 + Angular Material (tema próprio)          | [`frontend/`](frontend/)   | 🟡 base + login     |
+| Front-end  | Angular 22 + Angular Material (tema próprio)          | [`frontend/`](frontend/)   | 🟡 login + busca    |
 | Infra      | Docker Compose + GitHub Actions (K8s planejado)       | [`infra/`](infra/)         | 🟡 parcial          |
 
 ## Fluxo de trabalho
@@ -140,6 +140,8 @@ Por que assim:
   O campo `code` (ex.: `Profile.NotFound`) é estável e pode ser usado pelo Angular.
 - Exceções inesperadas viram `500` em ProblemDetails (`GlobalExceptionHandler`), sem vazar detalhes internos.
 - Datas da agenda são **dias fechados** (`DateOnly` → coluna `date`), conforme o Risco 2 do planejamento.
+  Cada dia guarda os **períodos** livres (`DayPeriods`: manhã, tarde, noite; flags na coluna `Periods`,
+  padrão = dia todo). Não há horário exato: o período é só uma faixa do dia.
 - Configuração sensível vem de **variáveis de ambiente** (`ConnectionStrings__Default`, ...).
   Cada seção de configuração tem uma classe `*Options` com `SectionName`, registrada como `IOptions<T>` (`AddSettings`).
 - **Formatação** segue o `.editorconfig` (ex.: `using` do `System` primeiro, em grupos). Antes do commit:
@@ -160,7 +162,7 @@ Por que assim:
 
 ---
 
-## Banco de dados (migrations `InitialCreate`, `AddProfileLocation` e `AddUserAuthentication`)
+## Banco de dados (migrations `InitialCreate`, `AddProfileLocation`, `AddUserAuthentication` e `UseClientGeneratedIds`)
 
 | Tabela                  | Conteúdo                                                                 |
 |-------------------------|--------------------------------------------------------------------------|
@@ -173,6 +175,16 @@ Por que assim:
 A migration `AddProfileLocation` adiciona `Latitude`/`Longitude` (opcionais, com índice) em `professional_profiles`.
 
 Os índices para a busca com filtros (tarefa 9) — cidade/UF, preço e data — já estão criados.
+
+**Duas convenções do `AppDbContext` que valem para todas as tabelas:**
+
+- **Ids gerados no código** (`Entity.Id = Guid.NewGuid()`, configurado com `ValueGeneratedNever`). Assim, um filho novo
+  adicionado a um registro que já está no banco (um dia livre, uma mensagem do pedido) vira `INSERT`. Antes, o EF o
+  tratava como existente e o `SaveChanges` falhava com `DbUpdateConcurrencyException`. A migration
+  `UseClientGeneratedIds` só atualiza o modelo; não muda nenhuma coluna.
+- **`DateTime` sempre em UTC.** O MariaDB não guarda o "tipo" da data, então ao ler marcamos como UTC
+  (`UtcDateTimeConverter`) e o JSON sai com `Z` (ex.: `2026-11-29T22:03:11Z`). Datas da agenda são `DateOnly` e não
+  mudam.
 
 ---
 
@@ -231,6 +243,31 @@ Nada de geocodificação em massa: só chamamos ao salvar um perfil, nunca duran
 | POST   | `/api/auth/register` | Cadastro (Cliente ou Profissional); já devolve o token |
 | POST   | `/api/auth/login`    | Login com e-mail e senha                               |
 | GET    | `/api/auth/me`       | Usuário logado (exige `Authorization: Bearer <token>`) |
+| GET    | `/api/skills`        | Habilidades gastronômicas                              |
+| GET    | `/api/professionals` | Busca com filtros (pública), paginada                  |
+| GET    | `/api/professionals/{id}` | Perfil público do profissional                    |
+
+### Busca de profissionais (tarefa 9)
+
+`GET /api/professionals` — todos os filtros são opcionais e se somam:
+
+| Parâmetro | Exemplo | Regra |
+|-----------|---------|-------|
+| `skillId` | `4` | Tem a habilidade (ids em `GET /api/skills`) |
+| `date` | `2026-12-06` | Livre **e não reservado** nesse dia; de hoje em diante |
+| `period` | `Evening` | Livre nesse período (`Morning` até 12h, `Afternoon` 12h–18h, `Evening` a partir das 18h): no dia de `date` ou, sem data, em algum dia futuro |
+| `maxPrice` | `300` | Preço base até esse valor |
+| `state`, `city` | `SC`, `Blumenau` | UF e cidade (ignora maiúsculas e acentos: `jaragua` = `Jaraguá`) |
+| `latitude`, `longitude`, `radiusKm` | `-26.92`, `-49.07`, `15` | Até X km de um ponto (padrão 30, máx. 300); ordena por distância e devolve `distanceKm` |
+| `page`, `pageSize` | `1`, `12` | Paginação (máx. 50 por página) |
+
+- Só entram perfis **completos** (cidade, UF, preço e ao menos uma habilidade) com **algum dia livre de hoje em diante**.
+- Sem ponto de referência, a ordem é **preço (menor primeiro)**. Perfis sem coordenadas só aparecem pelo filtro de cidade/UF.
+- "Hoje" segue o **horário de Brasília**, não o relógio do servidor (que no Docker está em UTC).
+- Resposta: `{ items, page, pageSize, totalCount, totalPages }`; cada item traz `nextAvailableDate`
+  (a data filtrada ou o próximo dia livre) e `nextAvailablePeriods` (períodos livres nesse dia, ex.: `["Morning","Evening"]`). `averageRating`/`reviewCount` ficam vazios até a tarefa 16.
+- `GET /api/professionals/{id}`: mesmos dados + `availableDates` (próximos dias livres, cada um `{ date, periods }`) e `memberSince`;
+  `404 Professional.NotFound` se o perfil não existir ou estiver incompleto.
 
 Exemplos prontos em `backend/src/ChefExpress.Api/ChefExpress.Api.http`.
 
@@ -259,9 +296,9 @@ geolocalização, que é a base da busca.
 | 6  | Rotas de perfil e habilidades (C#)                | 2h    | Marco       | ⏳     |
 | 7  | Rotas da agenda de datas livres (C#)              | 2h    | Marco       | ⏳     |
 | 8  | Tela "Meu perfil e agenda" (Angular)              | 3h    | Marco       | ⏳     |
-| 9  | Busca com filtros combinados (C# + MariaDB)       | 3h    | Gabriel     | ⏳     |
-| 10 | Tela de busca de profissionais (Angular)          | 3h    | Gabriel     | ⏳     |
-| 11 | Tela do perfil público do profissional (Angular)  | 2h    | Gabriel     | ⏳     |
+| 9  | Busca com filtros combinados (C# + MariaDB)       | 3h    | Gabriel     | ✅     |
+| 10 | Tela de busca de profissionais (Angular)          | 3h    | Gabriel     | ✅     |
+| 11 | Tela do perfil público do profissional (Angular)  | 2h    | Gabriel     | ✅     |
 | 12 | Tabelas de pedidos e mensagens (C# + MariaDB)     | 2h    | Marco       | ⏳     |
 | 13 | Rotas de conversa e proposta, com a taxa (C#)     | 3h    | Marco       | ⏳     |
 | 14 | Tela de negociação / chat do pedido (Angular)     | 3h    | Marco       | ⏳     |
@@ -293,7 +330,8 @@ Total: Marco 15h, Gabriel 14h, mais 2h juntos na tarefa 18.
   `Auth.InvalidCredentials` (401 — mesma mensagem para e-mail inexistente e senha errada).
 - **Profissional:** o cadastro já cria o `ProfessionalProfile` vazio, preenchido depois na tela "Meu Perfil e Agenda".
 - **Chave de assinatura:** `Jwt:Key` (mínimo 32 bytes). Em dev já vem configurada; fora de dev, defina `Jwt__Key`
-  (no Docker: `JWT_KEY` no `.env`). Sem chave válida a API não sobe.
+  (no Docker: `JWT_KEY` no `.env`). Sem chave válida a API não sobe, e **fora de `Development` a chave pública de
+  desenvolvimento é recusada** (`JwtOptions.DevelopmentKey`).
 
 ## Pontos ainda em aberto (`[A VERIFICAR]` no planejamento)
 

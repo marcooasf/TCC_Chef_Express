@@ -32,24 +32,15 @@ export const routes: Routes = [
   {
     path: 'buscar',
     title: title('Buscar profissionais'),
-    ...placeholder({
-      icon: 'manage_search',
-      heading: 'Buscar profissionais',
-      description:
-        'Filtros por habilidade, data livre, local e preço, com a lista de profissionais encontrados.',
-      tasks: 'Tarefas 9 e 10',
-    }),
+    loadComponent: () => import('./features/professionals/search/search').then((m) => m.Search),
   },
   {
     path: 'profissionais/:id',
     title: title('Perfil do profissional'),
-    ...placeholder({
-      icon: 'person_book',
-      heading: 'Perfil do profissional',
-      description:
-        'Descrição, habilidades, avaliações e as datas livres para iniciar uma negociação.',
-      tasks: 'Tarefa 11',
-    }),
+    loadComponent: () =>
+      import('./features/professionals/profile/professional-profile').then(
+        (m) => m.ProfessionalProfile,
+      ),
   },
   {
     path: 'meu-perfil',
@@ -61,6 +52,19 @@ export const routes: Routes = [
       description:
         'Edite sua descrição, habilidades, local de atendimento, preço base e os dias livres.',
       tasks: 'Tarefas 6, 7 e 8',
+    }),
+  },
+  {
+    // Opened from a professional's profile with ?profissional=<id>&data=<yyyy-MM-dd>.
+    path: 'pedidos/novo',
+    title: title('Novo pedido'),
+    canActivate: [authGuard, roleGuard('Client')],
+    ...placeholder({
+      icon: 'edit_note',
+      heading: 'Novo pedido',
+      description:
+        'Mensagem inicial para o profissional na data escolhida. O pedido abre a conversa e a proposta de valor.',
+      tasks: 'Tarefas 12 a 14',
     }),
   },
   {

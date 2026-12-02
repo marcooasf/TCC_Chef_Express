@@ -9,9 +9,9 @@
 
 .header {
   height: var(--header-height);
-  background: color-mix(in srgb, var(--mat-sys-surface) 88%, transparent);
+  background: var(--brand-split-bar), color-mix(in srgb, var(--mat-sys-surface) 88%, transparent);
   backdrop-filter: saturate(1.4) blur(10px);
-  border-bottom: var(--hairline);
+  border-bottom: var(--ink-border);
 }
 
 .bar {

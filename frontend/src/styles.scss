@@ -1,5 +1,9 @@
 // Global design system: Material 3 theme from our palette + a few app-wide tokens.
-// Direction: warm (terracotta, cream, sage, saffron) and precise (hairlines, tight grid, tabular numbers).
+// Direction: terracotta + deep teal, "two sides of the same coin" (home cooking and professional chefs).
+// The split terracotta|teal motif (logo, medallion, bars) is the brand signature: reuse the tokens below.
+// Surfaces are "tactile print", like a menu or a kitchen ticket: ink borders, near-square corners,
+// hard offset shadows that press on click, paper grain and dashed tear lines. No soft grey cards.
+@use 'sass:map';
 @use '@angular/material' as mat;
 @use './styles/theme-colors' as brand;
 
@@ -7,9 +11,10 @@
   --font-display: 'Fraunces', 'Iowan Old Style', Georgia, serif;
   --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 16px;
+  // Near-square corners: printed paper, not app bubbles.
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 4px;
 
   --space-1: 4px;
   --space-2: 8px;
@@ -21,15 +26,46 @@
   --space-8: 72px;
   --space-9: 112px;
 
+  // Brand colours, taken from the generated palettes (never hard-coded elsewhere).
+  // M3 roles (--mat-sys-*) stay the default; these are for large brand surfaces and accents.
+  --brand-terracotta: #{map.get(brand.$primary-palette, 50)}; // vivid, for big blocks and large text
+  --brand-ember: #{map.get(brand.$primary-palette, 70)}; // terracotta that reads on deep teal
+  --brand-teal: #{map.get(brand.$primary-palette, secondary, 40)};
+  --brand-teal-deep: #{map.get(brand.$primary-palette, secondary, 20)};
+  --brand-cream: #{map.get(brand.$primary-palette, 98)};
+  // Signature split bar: put it first in a `background` list (works with rounded corners).
+  --brand-split-bar: linear-gradient(90deg, var(--brand-terracotta) 50%, var(--brand-teal) 50%)
+    top / 100% 4px no-repeat;
+
+  // Skill colours (food-themed, one per seeded skill: SkillConfiguration ids 1–5).
+  // Pale fills with ink text, so every tag stays readable; see [data-skill] below.
+  --skill-marmitas: #f6d27a; // saffron
+  --skill-churrasco: #{map.get(brand.$primary-palette, 80)}; // ember
+  --skill-confeitaria: #f5c2cf; // rose
+  --skill-jantar: #{map.get(brand.$primary-palette, secondary, 80)}; // teal
+  --skill-vegetariana: #b9dc9b; // herb green
+
   --content-max: 1160px;
   --header-height: 68px;
 
-  // Warm-tinted shadows (never pure grey on cream).
-  --shadow-sm: 0 1px 2px rgb(54 47 40 / 0.06), 0 1px 1px rgb(54 47 40 / 0.04);
-  --shadow-md: 0 2px 4px rgb(54 47 40 / 0.05), 0 8px 24px rgb(54 47 40 / 0.08);
+  // Ink: the warm near-black of the neutral palette, used for borders and hard shadows.
+  --ink: #{map.get(brand.$primary-palette, neutral, 10)};
+  --ink-border: 2px solid var(--ink);
 
-  // Hairline used for rules, cards and dividers.
-  --hairline: 1px solid var(--mat-sys-outline-variant);
+  // Hard offset shadows (no blur): the surface sits on the page like a printed card.
+  --shadow-sm: 3px 3px 0 var(--ink);
+  --shadow-md: 5px 5px 0 var(--ink);
+  --shadow-lg: 8px 8px 0 var(--ink);
+  // Lifted state (hover) and pressed state (active) of anything with a hard shadow.
+  --lift: translate(-2px, -2px);
+  --press: translate(2px, 2px);
+
+  // Rules and dividers: a light ink rule, and the dashed "tear line" of a ticket.
+  --hairline: 1px solid color-mix(in srgb, var(--ink) 22%, transparent);
+  --tear: 2px dashed color-mix(in srgb, var(--ink) 30%, transparent);
+
+  // Paper grain (SVG noise), layered over the page background.
+  --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.14 0 0 0 0 0.1 0 0 0 0 0.07 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 html {
@@ -54,6 +90,10 @@ html {
     )
   );
 
+  // Softer teal tint than the generated (minty) secondary container: chips, free days, periods.
+  --mat-sys-secondary-container: color-mix(in srgb, var(--brand-teal) 16%, var(--brand-cream));
+  --mat-sys-on-secondary-container: var(--brand-teal-deep);
+
   // Slightly squarer controls than Material's pills: reads more "precise".
   @include mat.button-overrides(
     (
@@ -65,17 +105,28 @@ html {
       filled-container-height: 44px,
       outlined-container-height: 44px,
       text-container-height: 40px,
+      outlined-outline-color: var(--ink),
+      outlined-outline-width: 2px,
+      outlined-label-text-color: var(--ink),
+      filled-label-text-weight: 600,
+      outlined-label-text-weight: 600,
+      text-label-text-weight: 600,
     )
   );
+  // Inputs: ink outline like a printed form box; focus in terracotta.
   @include mat.form-field-overrides(
     (
       outlined-container-shape: var(--radius-sm),
+      outlined-outline-color: color-mix(in srgb, var(--ink) 75%, transparent),
+      outlined-hover-outline-color: var(--ink),
+      outlined-outline-width: 1.5px,
+      outlined-focus-outline-width: 2px,
     )
   );
   @include mat.card-overrides(
     (
       outlined-container-shape: var(--radius-lg),
-      outlined-outline-color: var(--mat-sys-outline-variant),
+      outlined-outline-color: var(--ink),
     )
   );
   @include mat.menu-overrides(
@@ -89,6 +140,7 @@ body {
   margin: 0;
   height: 100%;
   background-color: var(--mat-sys-surface);
+  background-image: var(--paper-grain);
   color: var(--mat-sys-on-surface);
   font: var(--mat-sys-body-large);
   font-family: var(--font-sans);
@@ -193,9 +245,102 @@ a {
 // Bordered surface used for cards and panels.
 .panel {
   background: var(--mat-sys-surface-container-lowest);
-  border: var(--hairline);
+  border: var(--ink-border);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-md);
+}
+
+// ---- Tactile Material: buttons sit on a hard shadow, lift on hover and press on click ----
+// The ink edge of filled buttons is an inset shadow (not an outline), so the focus ring still shows.
+// On dark sections, set --button-shadow (e.g. ember) so the shadow stays visible.
+.mat-mdc-unelevated-button:not(:disabled),
+.mat-mdc-outlined-button:not(:disabled) {
+  --button-edge: 0 0 0 0 transparent;
+  box-shadow:
+    var(--button-edge),
+    3px 3px 0 var(--button-shadow, var(--ink));
+  transition:
+    transform 90ms ease,
+    box-shadow 90ms ease;
+
+  &:hover {
+    transform: var(--lift);
+    box-shadow:
+      var(--button-edge),
+      5px 5px 0 var(--button-shadow, var(--ink));
+  }
+  &:active {
+    transform: var(--press);
+    box-shadow:
+      var(--button-edge),
+      0 0 0 var(--button-shadow, var(--ink));
+  }
+}
+.mat-mdc-unelevated-button:not(:disabled) {
+  --button-edge: inset 0 0 0 2px var(--ink);
+}
+.mat-mdc-outlined-button:not(:disabled) {
+  background: var(--mat-sys-surface-container-lowest);
+}
+
+// Popups (select, menu, datepicker, autocomplete) look like the same printed cards.
+.mat-mdc-select-panel,
+.mat-mdc-menu-panel,
+.mat-mdc-autocomplete-panel,
+.mat-datepicker-content {
+  border: var(--ink-border) !important;
+  border-radius: var(--radius-md) !important;
+  box-shadow: var(--shadow-sm) !important;
+}
+
+// ---- Food doodles: hand-drawn food line art tiled behind a section (instead of a grid) ----
+// Add class="doodles" to a section; tune with --doodle-color / --doodle-opacity.
+.doodles {
+  position: relative;
+  isolation: isolate;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--doodle-color, currentColor);
+    opacity: var(--doodle-opacity, 0.08);
+    mask: url('/images/food-doodles.svg') 0 0 / 260px repeat;
+    pointer-events: none;
+  }
+}
+
+// Skill colour by id: set data-skill on any tag or chip, then use var(--skill-color).
+[data-skill='1'] {
+  --skill-color: var(--skill-marmitas);
+}
+[data-skill='2'] {
+  --skill-color: var(--skill-churrasco);
+}
+[data-skill='3'] {
+  --skill-color: var(--skill-confeitaria);
+}
+[data-skill='4'] {
+  --skill-color: var(--skill-jantar);
+}
+[data-skill='5'] {
+  --skill-color: var(--skill-vegetariana);
+}
+
+// Labels and tags: small uppercase stamps with an ink border.
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px var(--space-2);
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius-sm);
+  font: var(--mat-sys-label-small);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink);
 }
 
 // Form fields fill their column by default.
@@ -209,6 +354,8 @@ a {
   gap: var(--space-3);
   align-items: flex-start;
   padding: var(--space-3) var(--space-4);
+  border: var(--ink-border);
+  border-left-width: 6px;
   border-radius: var(--radius-sm);
   background: var(--mat-sys-error-container);
   color: var(--mat-sys-on-error-container);
@@ -269,4 +416,16 @@ a {
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
+}
+
+// Calendar days with availability (dateClass "day-free"), e.g. on the professional's profile.
+.mat-calendar-body-cell.day-free:not(.mat-calendar-body-disabled) .mat-calendar-body-cell-content {
+  background: var(--mat-sys-secondary-container);
+  color: var(--mat-sys-on-secondary-container);
+  font-weight: 600;
+}
+.mat-calendar-body-cell.day-free:not(.mat-calendar-body-disabled)
+  .mat-calendar-body-cell-content.mat-calendar-body-selected {
+  background: var(--mat-sys-primary);
+  color: var(--mat-sys-on-primary);
 }

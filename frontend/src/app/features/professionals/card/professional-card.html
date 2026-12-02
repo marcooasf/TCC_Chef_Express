@@ -1,0 +1,71 @@
+<a
+  class="card"
+  [routerLink]="['/profissionais', professional().id]"
+  [queryParams]="{ data: selectedDate() }"
+  [attr.aria-label]="'Ver perfil de ' + professional().name"
+>
+  <div class="head">
+    <app-avatar class="avatar" [name]="professional().name" [photoUrl]="professional().photoUrl" />
+    <div class="identity">
+      <h3 class="name">{{ professional().name }}</h3>
+      <span class="place">
+        <mat-icon>location_on</mat-icon>
+        {{ place() }}
+      </span>
+    </div>
+    @if (professional().distanceKm !== null) {
+      <span class="distance numeric">{{ professional().distanceKm | number: '1.0-1' }} km</span>
+    }
+  </div>
+
+  <!-- Fixed-height area: one line of colour-coded tags + the description. On hover/focus the
+       hidden tags ("+N") expand into the description's place, so the card keeps its size. -->
+  <div class="body" [class.expandable]="hiddenCount() > 0">
+    <ul class="skills" aria-label="Habilidades">
+      @for (skill of orderedSkills(); track skill.id; let i = $index) {
+        <li
+          [attr.data-skill]="skill.id"
+          [class.extra]="i >= visibleCount()"
+          [class.match]="skill.id === prioritySkillId()"
+        >
+          {{ skill.name }}
+        </li>
+      }
+      @if (hiddenCount() > 0) {
+        <li class="more" aria-hidden="true">+{{ hiddenCount() }}</li>
+      }
+    </ul>
+
+    <p class="description" [class.muted-empty]="!professional().description">
+      {{ professional().description || 'Ainda sem descrição.' }}
+    </p>
+  </div>
+
+  <div class="rating">
+    @if (professional().reviewCount > 0) {
+      <mat-icon class="star">star</mat-icon>
+      <strong class="numeric">{{ professional().averageRating | number: '1.1-1' }}</strong>
+      <span class="muted">({{ professional().reviewCount }})</span>
+    } @else {
+      <span class="new">Novo na plataforma</span>
+    }
+  </div>
+
+  <div class="foot">
+    <div>
+      <span class="label">A partir de</span>
+      <strong class="price numeric">{{
+        professional().basePrice | currency: 'BRL' : 'symbol' : '1.0-2'
+      }}</strong>
+    </div>
+    @if (nextDate(); as date) {
+      <div class="next">
+        <span class="label">{{ selectedDate() ? 'Livre em' : 'Próximo dia livre' }}</span>
+        <strong class="numeric">{{ date | date: 'EEE, dd/MM' }}</strong>
+        @if (periods()) {
+          <span class="periods">{{ periods() }}</span>
+        }
+      </div>
+    }
+  </div>
+</a>

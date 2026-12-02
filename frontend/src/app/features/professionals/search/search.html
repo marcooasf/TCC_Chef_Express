@@ -1,0 +1,216 @@
+<section class="intro doodles">
+  <div class="container">
+    <span class="eyebrow">Buscar profissionais</span>
+    <h1>Quem está livre para a sua data?</h1>
+
+    <form
+      class="panel filters"
+      [formGroup]="form"
+      (ngSubmit)="apply()"
+      aria-label="Filtros da busca"
+    >
+      <div class="fields">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Habilidade</mat-label>
+          <mat-select formControlName="skillId">
+            <mat-option [value]="null">Qualquer habilidade</mat-option>
+            @for (skill of skills(); track skill.id) {
+              <mat-option [value]="skill.id">{{ skill.name }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Data</mat-label>
+          <input
+            matInput
+            readonly
+            [matDatepicker]="picker"
+            [min]="today"
+            formControlName="date"
+            (click)="picker.open()"
+          />
+          @if (form.controls.date.value) {
+            <button
+              mat-icon-button
+              matIconSuffix
+              type="button"
+              aria-label="Limpar data"
+              (click)="form.controls.date.setValue(null)"
+            >
+              <mat-icon>close</mat-icon>
+            </button>
+          }
+          <mat-datepicker-toggle matIconSuffix [for]="picker" />
+          <mat-datepicker #picker />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Período</mat-label>
+          <mat-select formControlName="period">
+            <mat-option [value]="null">Qualquer horário</mat-option>
+            @for (period of periods; track period.value) {
+              <mat-option [value]="period.value">
+                <mat-icon>{{ period.icon }}</mat-icon>
+                {{ period.label }} <span class="muted">· {{ period.hours }}</span>
+              </mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="uf">
+          <mat-label>UF</mat-label>
+          <mat-select formControlName="state">
+            <mat-option [value]="null">Todas</mat-option>
+            @for (state of states; track state.code) {
+              <mat-option [value]="state.code">{{ state.code }} · {{ state.name }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Cidade</mat-label>
+          <input matInput formControlName="city" autocomplete="address-level2" />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Preço máximo</mat-label>
+          <span matTextPrefix>R$&nbsp;</span>
+          <input matInput appMoneyInput formControlName="maxPrice" placeholder="0,00" />
+        </mat-form-field>
+
+        <button mat-flat-button type="submit" class="submit">
+          <mat-icon>search</mat-icon>
+          Buscar
+        </button>
+      </div>
+
+      <div class="extras">
+        @if (near(); as point) {
+          <div class="near" role="group" aria-label="Busca perto de você">
+            <mat-icon>my_location</mat-icon>
+            <span>Perto de você, até</span>
+            <mat-select
+              class="radius"
+              [value]="point.radiusKm"
+              (selectionChange)="setRadius($event.value)"
+              aria-label="Raio da busca"
+            >
+              @for (radius of radiusOptions; track radius) {
+                <mat-option [value]="radius">{{ radius }} km</mat-option>
+              }
+            </mat-select>
+            <button
+              mat-icon-button
+              type="button"
+              (click)="clearNear()"
+              aria-label="Parar de buscar perto de mim"
+            >
+              <mat-icon>close</mat-icon>
+            </button>
+          </div>
+        } @else {
+          <button
+            mat-stroked-button
+            type="button"
+            (click)="useMyLocation()"
+            [disabled]="locating()"
+          >
+            <mat-icon>{{ locating() ? 'hourglass_top' : 'my_location' }}</mat-icon>
+            {{ locating() ? 'Localizando…' : 'Perto de mim' }}
+          </button>
+        }
+        @if (hasFilters()) {
+          <button mat-button type="button" (click)="clear()">Limpar filtros</button>
+        }
+      </div>
+
+      @if (locationError()) {
+        <div class="form-alert info" role="status">
+          <mat-icon>location_off</mat-icon>
+          <span>{{ locationError() }}</span>
+        </div>
+      }
+    </form>
+  </div>
+</section>
+
+<section class="container results" aria-live="polite">
+  @switch (state().status) {
+    @case ('loading') {
+      <p class="summary muted">Buscando profissionais…</p>
+      <div class="grid" aria-hidden="true">
+        @for (i of skeletons; track i) {
+          <div class="skeleton"></div>
+        }
+      </div>
+    }
+    @case ('error') {
+      <div class="form-alert" role="alert">
+        <mat-icon>error</mat-icon>
+        <span>{{ $any(state()).message }}</span>
+      </div>
+      <button mat-stroked-button type="button" class="retry" (click)="retry()">
+        Tentar de novo
+      </button>
+    }
+    @case ('done') {
+      @let result = $any(state()).result;
+      @if (result.totalCount === 0) {
+        <div class="empty">
+          <span class="empty-icon"><mat-icon>search_off</mat-icon></span>
+          <h2>Ninguém disponível com esses filtros</h2>
+          <p class="muted">
+            Tente outra data ou período, aumente o preço máximo ou o raio, ou busque em toda a UF em
+            vez da cidade.
+          </p>
+          @if (hasFilters()) {
+            <button mat-flat-button type="button" (click)="clear()">
+              Ver todos os profissionais
+            </button>
+          }
+        </div>
+      } @else {
+        <p class="summary">
+          <strong class="numeric">{{ result.totalCount }}</strong>
+          {{ result.totalCount === 1 ? 'profissional encontrado' : 'profissionais encontrados' }}
+          <span class="muted"
+            >· {{ filters().near ? 'mais perto primeiro' : 'menor preço primeiro' }}</span
+          >
+        </p>
+        <div class="grid">
+          @for (professional of result.items; track professional.id) {
+            <app-professional-card
+              [professional]="professional"
+              [selectedDate]="selectedDate()"
+              [prioritySkillId]="filters().skillId"
+            />
+          }
+        </div>
+        @if (result.totalPages > 1) {
+          <nav class="pager" aria-label="Páginas de resultados">
+            <button
+              mat-stroked-button
+              type="button"
+              [disabled]="result.page <= 1"
+              (click)="goToPage(result.page - 1)"
+            >
+              <mat-icon>chevron_left</mat-icon>
+              Anterior
+            </button>
+            <span class="numeric">Página {{ result.page }} de {{ result.totalPages }}</span>
+            <button
+              mat-stroked-button
+              type="button"
+              [disabled]="result.page >= result.totalPages"
+              (click)="goToPage(result.page + 1)"
+            >
+              Próxima
+              <mat-icon iconPositionEnd>chevron_right</mat-icon>
+            </button>
+          </nav>
+        }
+      }
+    }
+  }
+</section>

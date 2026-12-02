@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="260" height="260" viewBox="0 0 260 260" fill="none" stroke="#000" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Food line art, tiled as a CSS mask (the colour comes from CSS: see .doodles in styles.scss). -->
+  <!-- whisk -->
+  <g transform="translate(24 14) rotate(-18)">
+    <path d="M10 30C2 22 2 6 10 2C18 6 18 22 10 30Z"/>
+    <path d="M10 30C6 22 6 8 10 2C14 8 14 22 10 30"/>
+    <path d="M10 30V48M7 48H13"/>
+  </g>
+  <!-- chef's hat -->
+  <g transform="translate(148 14)">
+    <path d="M9 24C2 22 2 11 10 11C11 4 23 3 25 10C33 9 35 21 28 24Z"/>
+    <path d="M10 24V32H27V24M14 28H23"/>
+  </g>
+  <!-- chili -->
+  <g transform="translate(78 98) rotate(-12)">
+    <path d="M2 8C10 6 20 6 30 12C34 15 33 20 28 19C20 17 10 14 4 12Z"/>
+    <path d="M30 12C32 8 35 6 39 6"/>
+  </g>
+  <!-- pot with steam -->
+  <g transform="translate(196 92)">
+    <path d="M4 14H36V28A6 6 0 0 1 30 34H10A6 6 0 0 1 4 28Z"/>
+    <path d="M0 14H4M36 14H40M14 14V10H26V14"/>
+    <path d="M15 6C13 4 17 2 15 0M25 6C23 4 27 2 25 0"/>
+  </g>
+  <!-- herb sprig -->
+  <g transform="translate(28 150)">
+    <path d="M4 42C10 30 16 18 22 2"/>
+    <path d="M10 30C2 28 0 22 2 18C8 19 11 24 10 30Z"/>
+    <path d="M14 21C22 20 25 15 24 10C18 10 14 15 14 21Z"/>
+    <path d="M18 12C12 10 10 5 12 2C17 3 19 7 18 12Z"/>
+  </g>
+  <!-- fork and knife -->
+  <g transform="translate(118 158) rotate(10)">
+    <path d="M6 2V14C6 18 9 20 12 20C15 20 18 18 18 14V2M12 2V14M12 20V46"/>
+    <path d="M30 2C36 6 37 18 34 24H30ZM32 24V46"/>
+  </g>
+  <!-- wooden spoon -->
+  <g transform="translate(206 160) rotate(22)">
+    <path d="M12 2C18 2 21 8 21 13C21 18 17 21 12 21C7 21 3 18 3 13C3 8 6 2 12 2Z"/>
+    <path d="M12 21V48"/>
+  </g>
+  <!-- lemon slice -->
+  <g transform="translate(70 208)">
+    <circle cx="16" cy="16" r="16"/>
+    <circle cx="16" cy="16" r="11"/>
+    <path d="M16 5V27M6.5 10.5L25.5 21.5M6.5 21.5L25.5 10.5"/>
+  </g>
+  <!-- sprinkles -->
+  <g stroke-width="2">
+    <path d="M120 62L126 58M238 40L242 46M10 98L16 100M178 236L183 240M248 146L252 141M196 64L200 70"/>
+  </g>
+</svg>

@@ -1,5 +1,6 @@
 using ChefExpress.Application.Auth;
 using ChefExpress.Domain.Geography;
+using ChefExpress.Domain.Professionals;
 using ChefExpress.Domain.Users;
 using ChefExpress.Infrastructure.Persistence.Seeding;
 
@@ -28,6 +29,8 @@ public sealed class DevSeedDataTests
             Assert.True(BrazilianStates.IsValid(p.State));
             Assert.All(p.SkillIds, id => Assert.InRange(id, 1, 5));
             Assert.Equal(p.Dates.Length, p.Dates.Select(d => d.DaysFromToday).Distinct().Count());
+            Assert.All(p.Dates, d => Assert.True(d.Periods.IsValid()));
+            Assert.NotNull(p.PhotoUrl);
             if (p.Latitude is { } lat && p.Longitude is { } lon)
                 _ = new GeoPoint(lat, lon); // throws if out of range
         });
@@ -44,7 +47,12 @@ public sealed class DevSeedDataTests
         Assert.Contains(Profiles, p => p.Dates.Any(d => d.Booked) && p.Dates.Any(d => !d.Booked));     // partly booked
         Assert.Contains(Profiles, p => p.State != "SC");                                               // other state
         Assert.True(Profiles.Count(p => p.Dates.Any(d => d.DaysFromToday == DevSeedData.SharedDay && !d.Booked)) >= 5);
-        Assert.True(Profiles.Select(p => p.BasePrice).Distinct().Count() >= 5);                        // price range
+        Assert.True(Profiles.Select(p => p.BasePrice).Distinct().Count() >= 5);
+        Assert.Equal(Profiles.Count(), Profiles.Select(p => p.PhotoUrl).Distinct().Count()); // one photo each                        // price range
+        // Period filter on the shared day: some free only at night, some never at night.
+        var sharedDays = Profiles.SelectMany(p => p.Dates).Where(d => d.DaysFromToday == DevSeedData.SharedDay && !d.Booked).ToList();
+        Assert.Contains(sharedDays, d => d.Periods == DayPeriods.Evening);
+        Assert.Contains(sharedDays, d => !d.Periods.HasFlag(DayPeriods.Evening));
     }
 }
 
@@ -100,5 +108,18 @@ public sealed class SeedAgendaTests
         Assert.Equal([Day(7)], plan.ToBook);            // the seed wants this day booked
         Assert.Equal([Day(-3)], plan.ToAdd.Select(d => d.Date));
         Assert.Empty(plan.ToRemove);
+    }
+
+    [Fact]
+    public void Seed_periods_are_applied_to_new_and_existing_days()
+    {
+        SeedDate[] seed = [new(2, Periods: DayPeriods.Morning), new(10, Periods: DayPeriods.Evening)];
+        var current = new[] { new AgendaDay(Day(10), false) };   // created before periods existed: all day
+
+        var plan = SeedAgenda.Plan(current, seed, Today);
+
+        Assert.Equal([new AgendaDay(Day(2), false, DayPeriods.Morning)], plan.ToAdd);
+        Assert.Equal([new PeriodChange(Day(10), DayPeriods.Evening)], plan.ToSetPeriods);
+        Assert.True(SeedAgenda.Plan([new AgendaDay(Day(2), false, DayPeriods.Morning), new AgendaDay(Day(10), false, DayPeriods.Evening)], seed, Today).IsEmpty);
     }
 }

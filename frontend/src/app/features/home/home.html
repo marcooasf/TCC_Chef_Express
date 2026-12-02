@@ -1,51 +1,37 @@
-<section class="hero">
-  <div class="container hero-grid">
-    <div class="hero-copy">
-      <span class="eyebrow">Gastronomia sob demanda</span>
-      <h1>O cozinheiro certo, <em>na data</em> que você precisa.</h1>
-      <p class="lead">
-        Encontre chefs e cozinheiros autônomos para eventos ou para as marmitas da semana. Combine
-        tudo pela plataforma, receba uma proposta formal e garanta a data.
-      </p>
-      <div class="cta">
-        <a mat-flat-button routerLink="/buscar">
-          Encontrar um profissional
-          <mat-icon iconPositionEnd>arrow_forward</mat-icon>
-        </a>
-        <a mat-stroked-button routerLink="/cadastro" [queryParams]="{ perfil: 'profissional' }"
-          >Sou profissional</a
-        >
-      </div>
-      <ul class="assurances">
-        <li><mat-icon>check</mat-icon>Proposta com valores claros</li>
-        <li><mat-icon>check</mat-icon>Data reservada ao confirmar</li>
-        <li><mat-icon>check</mat-icon>Avaliações de clientes reais</li>
-      </ul>
-    </div>
+<section class="hero doodles" aria-labelledby="hero-title">
+  <div class="container hero-head">
+    <span class="eyebrow">Gastronomia sob demanda</span>
+    <h1 id="hero-title">Da cozinha da vó <em>ao chef</em> de restaurante.</h1>
+    <p class="lead">
+      Dois lados da mesma paixão. Encontre quem cozinha do jeito que você precisa, na data e no
+      período que você escolher, com proposta formal e data garantida.
+    </p>
+  </div>
 
-    <form
-      class="panel search"
-      [formGroup]="search"
-      (ngSubmit)="submitSearch()"
-      aria-labelledby="search-title"
-    >
-      <div class="search-head">
-        <h2 id="search-title" class="search-title">Monte sua busca</h2>
-        <span class="muted">Todos os campos são opcionais</span>
-      </div>
+  <div class="container">
+    <app-hero-duo />
+  </div>
+</section>
 
-      <mat-form-field appearance="outline" class="full">
+<section class="container quick" aria-labelledby="search-title">
+  <form class="panel search" [formGroup]="search" (ngSubmit)="submitSearch()">
+    <h2 id="search-title" class="search-title">
+      Monte sua busca <span class="muted">· todos os campos são opcionais</span>
+    </h2>
+
+    <div class="fields">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
         <mat-label>Habilidade</mat-label>
-        <mat-select formControlName="skill">
-          <mat-option value="">Qualquer habilidade</mat-option>
-          @for (skill of skills; track skill) {
-            <mat-option [value]="skill">{{ skill }}</mat-option>
+        <mat-select formControlName="skillId">
+          <mat-option [value]="null">Qualquer habilidade</mat-option>
+          @for (skill of skills(); track skill.id) {
+            <mat-option [value]="skill.id">{{ skill.name }}</mat-option>
           }
         </mat-select>
         <mat-icon matPrefix>restaurant_menu</mat-icon>
       </mat-form-field>
 
-      <mat-form-field appearance="outline" class="full">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
         <mat-label>Cidade</mat-label>
         <input
           matInput
@@ -56,34 +42,46 @@
         <mat-icon matPrefix>location_on</mat-icon>
       </mat-form-field>
 
-      <div class="row">
-        <mat-form-field appearance="outline">
-          <mat-label>Data</mat-label>
-          <input
-            matInput
-            readonly
-            [matDatepicker]="picker"
-            [min]="today"
-            formControlName="date"
-            (click)="picker.open()"
-          />
-          <mat-datepicker-toggle matIconSuffix [for]="picker" />
-          <mat-datepicker #picker />
-        </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Data</mat-label>
+        <input
+          matInput
+          readonly
+          [matDatepicker]="picker"
+          [min]="today"
+          formControlName="date"
+          (click)="picker.open()"
+        />
+        <mat-datepicker-toggle matIconSuffix [for]="picker" />
+        <mat-datepicker #picker />
+      </mat-form-field>
 
-        <mat-form-field appearance="outline">
-          <mat-label>Preço máximo</mat-label>
-          <span matTextPrefix>R$&nbsp;</span>
-          <input matInput appMoneyInput formControlName="maxPrice" placeholder="0,00" />
-        </mat-form-field>
-      </div>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Período</mat-label>
+        <mat-select formControlName="period">
+          <mat-option [value]="null">Qualquer horário</mat-option>
+          @for (period of periods; track period.value) {
+            <mat-option [value]="period.value">
+              <mat-icon>{{ period.icon }}</mat-icon>
+              {{ period.label }} <span class="muted">· {{ period.hours }}</span>
+            </mat-option>
+          }
+        </mat-select>
+        <mat-icon matPrefix>schedule</mat-icon>
+      </mat-form-field>
 
       <button mat-flat-button type="submit" class="submit">
         <mat-icon>search</mat-icon>
-        Buscar profissionais
+        Buscar
       </button>
-    </form>
-  </div>
+    </div>
+
+    <ul class="assurances">
+      <li><mat-icon>check</mat-icon>Proposta com valores claros</li>
+      <li><mat-icon>check</mat-icon>Data reservada ao confirmar</li>
+      <li><mat-icon>check</mat-icon>Avaliações de clientes reais</li>
+    </ul>
+  </form>
 </section>
 
 <section class="section" id="como-funciona" aria-labelledby="how-title">
@@ -113,18 +111,22 @@
       <span class="eyebrow">Para clientes</span>
       <h3>Contrate com clareza.</h3>
       <ul>
-        <li><mat-icon>tune</mat-icon>Filtros combinados: habilidade, data, local e preço</li>
+        <li>
+          <mat-icon>tune</mat-icon>Filtros combinados: habilidade, data, período, local e preço
+        </li>
         <li><mat-icon>receipt_long</mat-icon>Proposta com o valor do serviço e a taxa separados</li>
         <li><mat-icon>reviews</mat-icon>Notas e comentários de quem já contratou</li>
       </ul>
       <a mat-flat-button routerLink="/buscar">Começar a busca</a>
     </article>
 
-    <article class="panel audience">
-      <span class="eyebrow secondary">Para profissionais</span>
+    <article class="panel audience pro">
+      <span class="eyebrow">Para profissionais</span>
       <h3>Agenda cheia, negócio seguro.</h3>
       <ul>
-        <li><mat-icon>calendar_month</mat-icon>Marque seus dias livres e apareça nas buscas</li>
+        <li>
+          <mat-icon>calendar_month</mat-icon>Marque seus dias e períodos livres e apareça nas buscas
+        </li>
         <li><mat-icon>request_quote</mat-icon>Envie propostas formais direto na conversa</li>
         <li><mat-icon>workspace_premium</mat-icon>Construa sua reputação com avaliações</li>
       </ul>

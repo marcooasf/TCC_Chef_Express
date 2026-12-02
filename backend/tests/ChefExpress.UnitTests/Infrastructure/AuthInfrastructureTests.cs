@@ -79,5 +79,15 @@ public sealed class AuthInfrastructureTests
     [InlineData("")]
     [InlineData("short-key")]
     public void Jwt_options_reject_weak_keys(string key) =>
-        Assert.Throws<InvalidOperationException>(() => new JwtOptions { Key = key }.EnsureValid());
+        Assert.Throws<InvalidOperationException>(() => new JwtOptions { Key = key }.EnsureValid(isDevelopment: true));
+
+    [Fact]
+    public void Public_development_key_only_works_in_development()
+    {
+        var options = new JwtOptions { Key = JwtOptions.DevelopmentKey };
+
+        options.EnsureValid(isDevelopment: true);
+        var error = Assert.Throws<InvalidOperationException>(() => options.EnsureValid(isDevelopment: false));
+        Assert.Contains("public development key", error.Message);
+    }
 }

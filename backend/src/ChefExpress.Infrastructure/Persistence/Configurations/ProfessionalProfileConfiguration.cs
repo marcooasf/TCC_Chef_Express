@@ -18,6 +18,7 @@ internal sealed class ProfessionalProfileConfiguration : IEntityTypeConfiguratio
         builder.Property(p => p.State).HasMaxLength(2).IsRequired();
         builder.Property(p => p.Neighborhood).HasMaxLength(100);
         builder.Property(p => p.BasePrice).HasPrecision(10, 2);
+        builder.Property(p => p.PhotoUrl).HasMaxLength(ProfessionalProfile.PhotoUrlMaxLength);
         builder.Property(p => p.UpdatedAt).IsRequired();
 
         // Indexes used by the search with filters (task 9)
