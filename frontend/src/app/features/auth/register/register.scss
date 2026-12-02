@@ -1,0 +1,112 @@
+.roles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-5);
+  padding: 0;
+  border: 0;
+}
+
+.role {
+  position: relative;
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--radius-md);
+  background: var(--mat-sys-surface-container-lowest);
+  cursor: pointer;
+  transition:
+    border-color 120ms ease,
+    background-color 120ms ease,
+    box-shadow 120ms ease;
+
+  &:hover {
+    border-color: var(--mat-sys-outline);
+  }
+
+  &.selected {
+    border-color: var(--mat-sys-primary);
+    background: color-mix(
+      in srgb,
+      var(--mat-sys-primary-container) 35%,
+      var(--mat-sys-surface-container-lowest)
+    );
+    box-shadow: inset 0 0 0 1px var(--mat-sys-primary);
+  }
+
+  &:has(input:focus-visible) {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 2px;
+  }
+
+  // Native radio stays for keyboard/screen readers, visually replaced by the card.
+  input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+.role-icon {
+  margin-bottom: var(--space-2);
+  color: var(--mat-sys-primary);
+}
+
+.role-title {
+  font: var(--mat-sys-title-small);
+  font-weight: 600;
+}
+
+.role-text {
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.role-check {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+  font-size: 20px;
+  width: 20px;
+  height: 20px;
+  color: var(--mat-sys-primary);
+  opacity: 0;
+  transition: opacity 120ms ease;
+
+  .selected & {
+    opacity: 1;
+  }
+}
+
+.rules {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-5);
+  margin: var(--space-2) 0 var(--space-2);
+  padding: 0 0 0 var(--space-1);
+  list-style: none;
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: color 120ms ease;
+  }
+  mat-icon {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+  }
+  .met {
+    color: var(--mat-sys-secondary);
+  }
+}
+
+@media (max-width: 480px) {
+  .roles {
+    grid-template-columns: 1fr;
+  }
+}
