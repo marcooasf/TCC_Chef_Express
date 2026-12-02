@@ -12,17 +12,19 @@
   display: grid;
   gap: var(--space-1);
   padding: var(--space-4);
-  border: 1px solid var(--mat-sys-outline-variant);
+  border: var(--ink-border);
   border-radius: var(--radius-md);
   background: var(--mat-sys-surface-container-lowest);
+  box-shadow: var(--shadow-sm);
   cursor: pointer;
   transition:
-    border-color 120ms ease,
+    transform 120ms ease,
     background-color 120ms ease,
     box-shadow 120ms ease;
 
   &:hover {
-    border-color: var(--mat-sys-outline);
+    transform: var(--lift);
+    box-shadow: 5px 5px 0 var(--ink);
   }
 
   &.selected {
@@ -32,7 +34,7 @@
       var(--mat-sys-primary-container) 35%,
       var(--mat-sys-surface-container-lowest)
     );
-    box-shadow: inset 0 0 0 1px var(--mat-sys-primary);
+    box-shadow: 5px 5px 0 var(--mat-sys-primary);
   }
 
   &:has(input:focus-visible) {

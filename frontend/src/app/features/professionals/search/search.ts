@@ -12,6 +12,7 @@ import { catchError, combineLatest, map, of, startWith, Subject, switchMap } fro
 import { toApiError } from '../../../core/api/api-error';
 import { STATES } from '../../../core/config/states';
 import { startOfToday, toDateOnly } from '../../../core/dates/date-only';
+import { DAY_PERIODS, DayPeriod } from '../../../core/professionals/day-periods';
 import { ProfessionalsApi } from '../../../core/professionals/professionals.api';
 import {
   PagedResult,
@@ -58,6 +59,7 @@ export class Search {
 
   protected readonly states = STATES;
   protected readonly radiusOptions = RADIUS_OPTIONS;
+  protected readonly periods = DAY_PERIODS;
   protected readonly today = startOfToday();
   protected readonly skeletons = Array.from({ length: 6 }, (_, i) => i);
   protected readonly skills = toSignal(this.api.skills(), { initialValue: [] });
@@ -85,6 +87,7 @@ export class Search {
     state: null as string | null,
     city: '',
     date: null as Date | null,
+    period: null as DayPeriod | null,
     maxPrice: null as number | null,
   });
   protected readonly near = signal<NearPoint | null>(null);
@@ -97,7 +100,7 @@ export class Search {
   });
   protected readonly hasFilters = computed(() => {
     const f = this.filters();
-    return !!(f.skillId || f.state || f.city || f.date || f.maxPrice || f.near);
+    return !!(f.skillId || f.state || f.city || f.date || f.period || f.maxPrice || f.near);
   });
 
   constructor() {
@@ -110,6 +113,7 @@ export class Search {
           state: f.state,
           city: f.city ?? '',
           date: f.date,
+          period: f.period,
           maxPrice: f.maxPrice,
         },
         { emitEvent: false },

@@ -1,5 +1,6 @@
 import { convertToParamMap } from '@angular/router';
 import { parseDateOnly, toDateOnly } from '../dates/date-only';
+import { describePeriods } from './day-periods';
 import {
   EMPTY_FILTERS,
   fromQueryParams,
@@ -28,6 +29,7 @@ describe('search filters', () => {
       state: 'SC',
       city: 'Blumenau',
       date: new Date(2026, 11, 6),
+      period: 'Evening' as const,
       maxPrice: 250.5,
       near: { latitude: -26.92, longitude: -49.066, radiusKm: 15 },
       page: 2,
@@ -38,6 +40,7 @@ describe('search filters', () => {
       uf: 'SC',
       cidade: 'Blumenau',
       data: '2026-12-06',
+      periodo: 'noite',
       precoMax: 250.5,
       lat: -26.92,
       lon: -49.066,
@@ -60,6 +63,7 @@ describe('search filters', () => {
         habilidade: 'x',
         uf: 'santa',
         data: 'amanha',
+        periodo: 'madrugada',
         precoMax: '-5',
         pagina: '0',
         lat: '-26.9',
@@ -74,7 +78,28 @@ describe('search filters', () => {
   });
 
   it('maps to the API names', () => {
-    const api = toApiParams({ ...EMPTY_FILTERS, skillId: 4, date: new Date(2026, 11, 6), page: 3 });
-    expect(api).toMatchObject({ skillId: 4, date: '2026-12-06', page: 3, pageSize: PAGE_SIZE });
+    const api = toApiParams({
+      ...EMPTY_FILTERS,
+      skillId: 4,
+      date: new Date(2026, 11, 6),
+      period: 'Morning',
+      page: 3,
+    });
+    expect(api).toMatchObject({
+      skillId: 4,
+      date: '2026-12-06',
+      period: 'Morning',
+      page: 3,
+      pageSize: PAGE_SIZE,
+    });
+  });
+});
+
+describe('day periods', () => {
+  it('describes free periods in day order', () => {
+    expect(describePeriods(['Evening', 'Morning'])).toBe('Manhã e noite');
+    expect(describePeriods(['Afternoon'])).toBe('Tarde');
+    expect(describePeriods(['Morning', 'Afternoon', 'Evening'])).toBe('Dia todo');
+    expect(describePeriods([])).toBe('');
   });
 });

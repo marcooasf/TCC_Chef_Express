@@ -11,9 +11,10 @@ import { ApiError, toApiError } from '../../../core/api/api-error';
 import { AuthService } from '../../../core/auth/auth.service';
 import { APP_NAME } from '../../../core/config/brand';
 import { parseDateOnly, startOfToday, toDateOnly } from '../../../core/dates/date-only';
+import { DAY_PERIODS, DayPeriod } from '../../../core/professionals/day-periods';
 import { ProfessionalsApi } from '../../../core/professionals/professionals.api';
 import { ProfessionalProfile as Profile } from '../../../core/professionals/professionals.models';
-import { initials } from '../../../shared/initials/initials';
+import { Avatar } from '../../../shared/avatar/avatar';
 
 type ProfileState =
   | { status: 'loading' }
@@ -25,6 +26,7 @@ type ProfileState =
   selector: 'app-professional-profile',
   imports: [
     RouterLink,
+    Avatar,
     MatButtonModule,
     MatIconModule,
     MatDatepickerModule,
@@ -67,21 +69,32 @@ export class ProfessionalProfile {
     const state = this.state();
     return state.status === 'done' ? state.profile : null;
   });
-  protected readonly initials = computed(() => initials(this.profile()?.name));
+
   protected readonly memberSince = computed(() => {
     const since = this.profile()?.memberSince;
     return since ? new Date(since) : null;
   });
 
-  /** Free days as yyyy-MM-dd, for quick lookups from the calendar. */
-  private readonly freeDays = computed(() => new Set(this.profile()?.availableDates ?? []));
+  /** Free days (yyyy-MM-dd → free periods), for quick lookups from the calendar. */
+  private readonly freeDays = computed(
+    () =>
+      new Map<string, DayPeriod[]>(
+        (this.profile()?.availableDates ?? []).map((d) => [d.date, d.periods]),
+      ),
+  );
   protected readonly firstFreeDay = computed(() =>
-    parseDateOnly(this.profile()?.availableDates[0]),
+    parseDateOnly(this.profile()?.availableDates[0]?.date),
   );
   protected readonly lastFreeDay = computed(() =>
-    parseDateOnly(this.profile()?.availableDates.at(-1)),
+    parseDateOnly(this.profile()?.availableDates.at(-1)?.date),
   );
   protected readonly selected = signal<Date | null>(null);
+  /** Every period, marked free or not on the selected day. */
+  protected readonly selectedPeriods = computed(() => {
+    const date = this.selected();
+    const free = date ? (this.freeDays().get(toDateOnly(date)) ?? []) : [];
+    return DAY_PERIODS.map((p) => ({ ...p, free: free.includes(p.value) }));
+  });
 
   protected readonly isFree = (date: Date | null): boolean =>
     !!date && this.freeDays().has(toDateOnly(date));

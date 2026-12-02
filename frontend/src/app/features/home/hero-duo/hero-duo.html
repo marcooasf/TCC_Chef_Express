@@ -1,0 +1,57 @@
+<div class="duo">
+  @for (side of sides; track side.key; let first = $first) {
+    <article class="side" [class]="side.key" [attr.aria-labelledby]="'side-' + side.key">
+      @if (missingImages().has(side.key)) {
+        <div class="photo fallback" aria-hidden="true">
+          <mat-icon>{{ side.fallbackIcon }}</mat-icon>
+        </div>
+      } @else {
+        <img
+          class="photo"
+          [src]="side.image"
+          [alt]="side.imageAlt"
+          loading="eager"
+          (error)="imageFailed(side.key)"
+        />
+      }
+      <div class="shade" aria-hidden="true"></div>
+
+      <div class="side-body">
+        <span class="kicker">{{ side.kicker }}</span>
+        <h2 [id]="'side-' + side.key" class="side-title">{{ side.title }}</h2>
+
+        <!-- Revealed on hover/focus (always visible on touch screens). -->
+        <div class="detail">
+          <div class="detail-inner">
+            <p>{{ side.text }}</p>
+            <ul>
+              @for (item of side.highlights; track item.label) {
+                <li>
+                  <mat-icon>{{ item.icon }}</mat-icon>{{ item.label }}
+                </li>
+              }
+            </ul>
+            <a mat-flat-button routerLink="/buscar" [queryParams]="sideQuery(side)">
+              {{ side.cta }}
+              <mat-icon iconPositionEnd>arrow_forward</mat-icon>
+            </a>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    @if (first) {
+      <!-- The coin's seam: the split brand mark between the two sides. -->
+      <div class="seam" aria-hidden="true">
+        <span class="medallion">
+          <svg viewBox="0 0 32 32">
+            <path
+              d="M10 13.5a4 4 0 0 1 4.1-4 5 5 0 0 1 7.8 1.4A3.6 3.6 0 0 1 22 18h-12a2.3 2.3 0 0 1 0-4.5Z"
+            />
+            <rect x="11" y="19.5" width="10" height="3.5" rx="1" />
+          </svg>
+        </span>
+      </div>
+    }
+  }
+</div>

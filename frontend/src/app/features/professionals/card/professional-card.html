@@ -5,7 +5,7 @@
   [attr.aria-label]="'Ver perfil de ' + professional().name"
 >
   <div class="head">
-    <span class="avatar" aria-hidden="true">{{ initials() }}</span>
+    <app-avatar class="avatar" [name]="professional().name" [photoUrl]="professional().photoUrl" />
     <div class="identity">
       <h3 class="name">{{ professional().name }}</h3>
       <span class="place">
@@ -18,15 +18,28 @@
     }
   </div>
 
-  <ul class="skills" aria-label="Habilidades">
-    @for (skill of professional().skills; track skill.id) {
-      <li>{{ skill.name }}</li>
-    }
-  </ul>
+  <!-- Fixed-height area: one line of colour-coded tags + the description. On hover/focus the
+       hidden tags ("+N") expand into the description's place, so the card keeps its size. -->
+  <div class="body" [class.expandable]="hiddenCount() > 0">
+    <ul class="skills" aria-label="Habilidades">
+      @for (skill of orderedSkills(); track skill.id; let i = $index) {
+        <li
+          [attr.data-skill]="skill.id"
+          [class.extra]="i >= visibleCount()"
+          [class.match]="skill.id === prioritySkillId()"
+        >
+          {{ skill.name }}
+        </li>
+      }
+      @if (hiddenCount() > 0) {
+        <li class="more" aria-hidden="true">+{{ hiddenCount() }}</li>
+      }
+    </ul>
 
-  @if (professional().description) {
-    <p class="description">{{ professional().description }}</p>
-  }
+    <p class="description" [class.muted-empty]="!professional().description">
+      {{ professional().description || 'Ainda sem descrição.' }}
+    </p>
+  </div>
 
   <div class="rating">
     @if (professional().reviewCount > 0) {
@@ -49,6 +62,9 @@
       <div class="next">
         <span class="label">{{ selectedDate() ? 'Livre em' : 'Próximo dia livre' }}</span>
         <strong class="numeric">{{ date | date: 'EEE, dd/MM' }}</strong>
+        @if (periods()) {
+          <span class="periods">{{ periods() }}</span>
+        }
       </div>
     }
   </div>

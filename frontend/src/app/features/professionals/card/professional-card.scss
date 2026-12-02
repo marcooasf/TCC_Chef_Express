@@ -8,21 +8,25 @@
   gap: var(--space-4);
   height: 100%;
   padding: var(--space-5);
-  border: var(--hairline);
+  border: var(--ink-border);
   border-radius: var(--radius-lg);
   background: var(--mat-sys-surface-container-lowest);
   box-shadow: var(--shadow-sm);
   color: inherit;
   text-decoration: none;
   transition:
-    border-color 140ms ease,
-    box-shadow 140ms ease,
-    transform 140ms ease;
+    box-shadow 120ms ease,
+    transform 120ms ease;
 
-  &:hover {
-    border-color: var(--mat-sys-outline);
-    box-shadow: var(--shadow-md);
-    transform: translateY(-2px);
+  // Lifts off the page on a teal shadow; presses down on click.
+  &:hover,
+  &:focus-visible {
+    transform: var(--lift);
+    box-shadow: 6px 6px 0 var(--brand-teal);
+  }
+  &:active {
+    transform: var(--press);
+    box-shadow: 0 0 0 var(--brand-teal);
   }
 }
 
@@ -38,6 +42,7 @@
   flex: none;
   width: 44px;
   height: 44px;
+  border: var(--ink-border);
   border-radius: 50%;
   background: var(--mat-sys-primary-container);
   color: var(--mat-sys-on-primary-container);
@@ -76,27 +81,68 @@
 .distance {
   align-self: flex-start;
   padding: 2px var(--space-2);
+  border: 1.5px solid var(--ink);
   border-radius: var(--radius-sm);
-  background: var(--mat-sys-secondary-container);
-  color: var(--mat-sys-on-secondary-container);
+  background: var(--brand-teal);
+  color: var(--brand-cream);
   font: var(--mat-sys-label-medium);
+  font-weight: 600;
   white-space: nowrap;
 }
 
+// Tags + description share a fixed-height area (one tag line, a gap, two text lines),
+// so every card is the same size whether its tags are collapsed or expanded.
+.body {
+  --tag-height: 23px;
+  --text-line: 20px;
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  height: calc(var(--tag-height) + var(--space-4) + 2 * var(--text-line));
+  position: relative;
+  overflow: hidden;
+}
+
+// Collapsed: a single line; long names shrink with an ellipsis, "+N" never shrinks.
 .skills {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  flex-wrap: nowrap;
+  gap: 4px 6px;
+  min-width: 0;
   margin: 0;
   padding: 0;
   list-style: none;
 
+  // Printed tags, colour-coded by skill (styles.scss, [data-skill]).
   li {
-    padding: 3px var(--space-2);
-    border: var(--hairline);
+    padding: 2px var(--space-2);
+    border: 1.5px solid var(--ink);
     border-radius: var(--radius-sm);
-    font: var(--mat-sys-label-medium);
-    color: var(--mat-sys-on-surface-variant);
+    background: var(--skill-color, var(--mat-sys-surface-container-lowest));
+    font: var(--mat-sys-label-small);
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--ink);
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .extra {
+    display: none;
+  }
+  .more {
+    flex: none;
+    background: var(--ink);
+    color: var(--brand-cream);
+  }
+  // The skill filtered in the search.
+  .match {
+    flex-shrink: 0;
+    box-shadow: 2px 2px 0 var(--ink);
   }
 }
 
@@ -105,8 +151,46 @@
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+  flex: none;
+  min-height: calc(2 * var(--text-line));
   font: var(--mat-sys-body-medium);
+  line-height: var(--text-line);
   color: var(--mat-sys-on-surface-variant);
+  transition: opacity 150ms ease;
+}
+
+// Expanded (hover or keyboard focus): every tag shows. The list floats over the description and
+// the rating (card background, tear line below), so a chef with every skill never gets cut off
+// and the card keeps its size.
+.card:is(:hover, :focus-visible) .body.expandable {
+  overflow: visible;
+
+  .skills {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 1;
+    flex-wrap: wrap;
+    padding-bottom: var(--space-3);
+    border-bottom: var(--tear);
+    background: var(--mat-sys-surface-container-lowest);
+  }
+  .extra {
+    display: block;
+    animation: tag-in 160ms ease-out both;
+  }
+  .more {
+    display: none;
+  }
+  .description {
+    opacity: 0;
+  }
+}
+
+@keyframes tag-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
 }
 
 .rating {
@@ -116,7 +200,7 @@
   font: var(--mat-sys-label-large);
 
   .star {
-    color: var(--mat-sys-tertiary);
+    color: var(--brand-terracotta);
     font-size: 18px;
     width: 18px;
     height: 18px;
@@ -125,7 +209,7 @@
 
 .new {
   font: var(--mat-sys-label-medium);
-  color: var(--mat-sys-tertiary);
+  color: var(--mat-sys-secondary);
   letter-spacing: 0.04em;
 }
 
@@ -136,7 +220,7 @@
   gap: var(--space-3);
   margin-top: auto;
   padding-top: var(--space-4);
-  border-top: var(--hairline);
+  border-top: var(--tear); // ticket tear line
 
   div {
     display: grid;
@@ -164,4 +248,19 @@
     font: var(--mat-sys-label-large);
     text-transform: capitalize;
   }
+}
+
+.periods {
+  justify-self: end;
+  padding: 1px var(--space-2);
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius-sm);
+  background: var(--mat-sys-secondary-container);
+  color: var(--mat-sys-on-secondary-container);
+  font: var(--mat-sys-label-small);
+}
+
+.muted-empty {
+  font-style: italic;
+  opacity: 0.7;
 }

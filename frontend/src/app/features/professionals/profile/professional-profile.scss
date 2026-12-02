@@ -11,7 +11,7 @@
   align-items: center;
   gap: var(--space-5);
   padding-block: var(--space-5) var(--space-6);
-  border-bottom: var(--hairline);
+  border-bottom: var(--ink-border);
 }
 
 .avatar {
@@ -20,7 +20,9 @@
   flex: none;
   width: 88px;
   height: 88px;
+  border: var(--ink-border);
   border-radius: 50%;
+  box-shadow: var(--shadow-sm);
   background: var(--mat-sys-primary-container);
   color: var(--mat-sys-on-primary-container);
   font-family: var(--font-display);
@@ -90,16 +92,17 @@
     align-items: center;
     gap: 6px;
     padding: 6px var(--space-3);
-    border: var(--hairline);
+    border: 1.5px solid var(--ink);
     border-radius: var(--radius-sm);
-    background: var(--mat-sys-surface-container-lowest);
+    box-shadow: 2px 2px 0 var(--ink);
+    background: var(--skill-color, var(--mat-sys-surface-container-lowest));
     font: var(--mat-sys-label-large);
   }
   mat-icon {
     font-size: 16px;
     width: 16px;
     height: 16px;
-    color: var(--mat-sys-secondary);
+    color: var(--ink);
   }
 }
 
@@ -107,11 +110,11 @@
   display: flex;
   gap: var(--space-3);
   padding: var(--space-5);
-  border: 1px dashed var(--mat-sys-outline-variant);
+  border: var(--tear);
   border-radius: var(--radius-md);
 
   mat-icon {
-    color: var(--mat-sys-tertiary);
+    color: var(--brand-terracotta);
   }
   p {
     display: grid;
@@ -126,13 +129,14 @@
   gap: var(--space-3);
   padding: var(--space-5);
   box-shadow: var(--shadow-md);
+  background: var(--brand-split-bar), var(--mat-sys-surface-container-lowest);
 }
 
 .price-row {
   display: grid;
   gap: var(--space-1);
   padding-bottom: var(--space-4);
-  border-bottom: var(--hairline);
+  border-bottom: var(--tear);
 }
 
 .label {
@@ -185,6 +189,7 @@
 }
 
 .skeleton {
+  border: 2px dashed color-mix(in srgb, var(--ink) 25%, transparent);
   border-radius: var(--radius-lg);
   background: var(--mat-sys-surface-container-low);
 }
@@ -233,5 +238,50 @@
     width: 64px;
     height: 64px;
     font-size: 1.5rem;
+  }
+}
+
+// Free periods of the selected day: free ones in teal, the rest muted.
+.periods {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2);
+    border: 1px dashed var(--mat-sys-outline-variant);
+    border-radius: var(--radius-sm);
+    color: var(--mat-sys-on-surface-variant);
+    opacity: 0.7;
+
+    &.free {
+      border: 1.5px solid var(--ink);
+      background: var(--mat-sys-secondary-container);
+      color: var(--mat-sys-on-secondary-container);
+      opacity: 1;
+    }
+  }
+  mat-icon {
+    flex: none;
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
+  span {
+    display: grid;
+    line-height: 1.2;
+  }
+  strong {
+    font: var(--mat-sys-label-medium);
+    font-weight: 600;
+  }
+  small {
+    font: var(--mat-sys-label-small);
   }
 }

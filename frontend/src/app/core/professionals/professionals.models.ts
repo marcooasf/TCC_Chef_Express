@@ -1,3 +1,5 @@
+import { DayPeriod } from './day-periods';
+
 export interface Skill {
   id: number;
   name: string;
@@ -8,6 +10,7 @@ export interface ProfessionalSearchParams {
   skillId?: number | null;
   /** yyyy-MM-dd */
   date?: string | null;
+  period?: DayPeriod | null;
   maxPrice?: number | null;
   state?: string | null;
   city?: string | null;
@@ -21,6 +24,8 @@ export interface ProfessionalSearchParams {
 export interface ProfessionalCard {
   id: string;
   name: string;
+  /** Site-relative path or https URL; null shows the initials. */
+  photoUrl: string | null;
   description: string | null;
   city: string;
   state: string;
@@ -29,6 +34,8 @@ export interface ProfessionalCard {
   skills: Skill[];
   /** yyyy-MM-dd */
   nextAvailableDate: string | null;
+  /** Free periods on nextAvailableDate, in day order. */
+  nextAvailablePeriods: DayPeriod[];
   distanceKm: number | null;
   averageRating: number | null;
   reviewCount: number;
@@ -45,15 +52,22 @@ export interface PagedResult<T> {
 export interface ProfessionalProfile {
   id: string;
   name: string;
+  photoUrl: string | null;
   description: string | null;
   city: string;
   state: string;
   neighborhood: string | null;
   basePrice: number;
   skills: Skill[];
-  /** yyyy-MM-dd, free days from today on. */
-  availableDates: string[];
+  /** Free days from today on, in date order. */
+  availableDates: AvailableDay[];
   averageRating: number | null;
   reviewCount: number;
   memberSince: string;
+}
+
+export interface AvailableDay {
+  /** yyyy-MM-dd */
+  date: string;
+  periods: DayPeriod[];
 }

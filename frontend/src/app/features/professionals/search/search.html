@@ -1,4 +1,4 @@
-<section class="intro">
+<section class="intro doodles">
   <div class="container">
     <span class="eyebrow">Buscar profissionais</span>
     <h1>Quem está livre para a sua data?</h1>
@@ -43,6 +43,19 @@
           }
           <mat-datepicker-toggle matIconSuffix [for]="picker" />
           <mat-datepicker #picker />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Período</mat-label>
+          <mat-select formControlName="period">
+            <mat-option [value]="null">Qualquer horário</mat-option>
+            @for (period of periods; track period.value) {
+              <mat-option [value]="period.value">
+                <mat-icon>{{ period.icon }}</mat-icon>
+                {{ period.label }} <span class="muted">· {{ period.hours }}</span>
+              </mat-option>
+            }
+          </mat-select>
         </mat-form-field>
 
         <mat-form-field appearance="outline" subscriptSizing="dynamic" class="uf">
@@ -148,8 +161,8 @@
           <span class="empty-icon"><mat-icon>search_off</mat-icon></span>
           <h2>Ninguém disponível com esses filtros</h2>
           <p class="muted">
-            Tente outra data, aumente o preço máximo ou o raio, ou busque em toda a UF em vez da
-            cidade.
+            Tente outra data ou período, aumente o preço máximo ou o raio, ou busque em toda a UF em
+            vez da cidade.
           </p>
           @if (hasFilters()) {
             <button mat-flat-button type="button" (click)="clear()">
@@ -167,7 +180,11 @@
         </p>
         <div class="grid">
           @for (professional of result.items; track professional.id) {
-            <app-professional-card [professional]="professional" [selectedDate]="selectedDate()" />
+            <app-professional-card
+              [professional]="professional"
+              [selectedDate]="selectedDate()"
+              [prioritySkillId]="filters().skillId"
+            />
           }
         </div>
         @if (result.totalPages > 1) {

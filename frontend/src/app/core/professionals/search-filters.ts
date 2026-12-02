@@ -1,5 +1,6 @@
 import { Params, ParamMap } from '@angular/router';
 import { parseDateOnly, toDateOnly } from '../dates/date-only';
+import { DAY_PERIODS, DayPeriod, periodBySlug } from './day-periods';
 import { ProfessionalSearchParams } from './professionals.models';
 
 export const PAGE_SIZE = 12;
@@ -19,6 +20,7 @@ export interface SearchFilters {
   state: string | null;
   city: string | null;
   date: Date | null;
+  period: DayPeriod | null;
   maxPrice: number | null;
   near: NearPoint | null;
   page: number;
@@ -29,6 +31,7 @@ export const EMPTY_FILTERS: SearchFilters = {
   state: null,
   city: null,
   date: null,
+  period: null,
   maxPrice: null,
   near: null,
   page: 1,
@@ -41,6 +44,7 @@ export function toQueryParams(filters: Partial<SearchFilters>): Params {
     uf: filters.state || null,
     cidade: filters.city?.trim() || null,
     data: filters.date ? toDateOnly(filters.date) : null,
+    periodo: DAY_PERIODS.find((p) => p.value === filters.period)?.slug ?? null,
     precoMax: filters.maxPrice ?? null,
     lat: filters.near?.latitude ?? null,
     lon: filters.near?.longitude ?? null,
@@ -61,6 +65,7 @@ export function fromQueryParams(params: ParamMap): SearchFilters {
     state: state && /^[A-Z]{2}$/.test(state) ? state : null,
     city: params.get('cidade')?.trim() || null,
     date: parseDateOnly(params.get('data')),
+    period: periodBySlug(params.get('periodo')),
     maxPrice: positive(params.get('precoMax')),
     near:
       latitude !== null && longitude !== null
@@ -76,6 +81,7 @@ export function toApiParams(filters: SearchFilters): ProfessionalSearchParams {
     state: filters.state,
     city: filters.city,
     date: filters.date ? toDateOnly(filters.date) : null,
+    period: filters.period,
     maxPrice: filters.maxPrice,
     latitude: filters.near?.latitude,
     longitude: filters.near?.longitude,

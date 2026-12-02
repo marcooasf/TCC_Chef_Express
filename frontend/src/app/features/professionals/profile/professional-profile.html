@@ -30,7 +30,7 @@
       </a>
 
       <header class="hero">
-        <span class="avatar" aria-hidden="true">{{ initials() }}</span>
+        <app-avatar class="avatar" [name]="p.name" [photoUrl]="p.photoUrl" />
         <div class="identity">
           <span class="eyebrow">Profissional de gastronomia</span>
           <h1>{{ p.name }}</h1>
@@ -70,7 +70,7 @@
             <h2 id="skills-title">Habilidades</h2>
             <ul class="skills">
               @for (skill of p.skills; track skill.id) {
-                <li><mat-icon>check</mat-icon>{{ skill.name }}</li>
+                <li [attr.data-skill]="skill.id"><mat-icon>check</mat-icon>{{ skill.name }}</li>
               }
             </ul>
           </section>
@@ -111,6 +111,19 @@
               [dateClass]="dayClass"
             />
             <p class="legend"><span class="dot" aria-hidden="true"></span> Dias livres</p>
+            @if (selected()) {
+              <ul class="periods" aria-label="Períodos do dia escolhido">
+                @for (period of selectedPeriods(); track period.value) {
+                  <li [class.free]="period.free">
+                    <mat-icon>{{ period.icon }}</mat-icon>
+                    <span>
+                      <strong>{{ period.label }}</strong>
+                      <small>{{ period.free ? period.hours : 'ocupado' }}</small>
+                    </span>
+                  </li>
+                }
+              </ul>
+            }
           } @else {
             <p class="muted no-dates">Sem dias livres no momento. Volte mais tarde.</p>
           }
