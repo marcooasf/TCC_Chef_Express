@@ -43,11 +43,11 @@ public sealed class AuthController(IAuthService auth) : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> Me(CancellationToken cancellationToken)
     {
-        if (!Guid.TryParse(User.FindFirst(AuthClaims.UserId)?.Value, out var userId))
+        if (User.GetUserId() is not { } userId)
             return Unauthorized();
 
         var result = await auth.GetCurrentUserAsync(userId, cancellationToken);
-        // A valid token for a deleted user is treated as "not logged in".
+      
         return result.IsSuccess ? Ok(result.Value) : Unauthorized();
     }
 }

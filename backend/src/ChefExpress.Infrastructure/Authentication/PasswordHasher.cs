@@ -4,10 +4,7 @@ using Microsoft.AspNetCore.Identity;
 
 namespace ChefExpress.Infrastructure.Authentication;
 
-/// <summary>
-/// Uses ASP.NET Core Identity's hasher (PBKDF2-HMAC-SHA512, 100k iterations, random salt, versioned format)
-/// without pulling in the rest of Identity.
-/// </summary>
+
 internal sealed class PasswordHasher : IPasswordHasher
 {
     private static readonly object User = new();
@@ -28,7 +25,7 @@ internal sealed class PasswordHasher : IPasswordHasher
         }
         catch (FormatException)
         {
-            // Corrupted/non-Base64 hash in the database: treat as a wrong password, not a 500.
+            //Se o hash salvo no banco estiver corrompido, tratamos como senha inválida para não derrubar a API com erro 500.
             return PasswordCheck.Failed;
         }
     }

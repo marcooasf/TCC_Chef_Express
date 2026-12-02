@@ -49,11 +49,7 @@ public static class ServiceCollectionExtensions
                 .AllowAnyMethod()));
     }
 
-    /// <summary>
-    /// Stateless JWT (Bearer) auth. Uses the same <see cref="JwtOptions"/> that signs tokens
-    /// (registered by AddInfrastructure). Protect endpoints with [Authorize] or
-    /// [Authorize(Roles = nameof(UserRole.Professional))].
-    /// </summary>
+
     private static void AddJwtAuthentication(this IServiceCollection services)
     {
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -63,7 +59,7 @@ public static class ServiceCollectionExtensions
             .Configure<IOptions<JwtOptions>>((bearer, jwtOptions) =>
             {
                 var jwt = jwtOptions.Value;
-                bearer.MapInboundClaims = false; // keep "sub"/"role" as issued
+                bearer.MapInboundClaims = false; // Mantém os nomes curtos das claims (role, sub).
                 bearer.TokenValidationParameters = new TokenValidationParameters
                 {
                     ValidIssuer = jwt.Issuer,
