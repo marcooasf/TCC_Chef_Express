@@ -1,7 +1,9 @@
 using ChefExpress.Application.Auth;
 using ChefExpress.Application.Professionals;
+using ChefExpress.Application.Professionals.Search;
 
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace ChefExpress.Application;
 
@@ -12,6 +14,9 @@ public static class DependencyInjection
         // Use-case services (one per module)
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IProfileLocationService, ProfileLocationService>();
+        services.AddScoped<IProfessionalSearchService, ProfessionalSearchService>();
+
+        services.TryAddSingleton(TimeProvider.System);
         return services;
     }
 }

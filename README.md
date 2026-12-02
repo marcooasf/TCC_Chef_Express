@@ -6,7 +6,7 @@ TCC Devs2Blu. Plataforma que conecta clientes a profissionais de gastronomia aut
 |------------|-------------------------------------------------------|----------------------------|---------------------|
 | Back-end   | C# / .NET 10 (API REST) + EF Core 9 (Pomelo)          | [`backend/`](backend/)     | 🟡 fundação + login |
 | Banco      | MariaDB 11.8                                          | `docker-compose.yml`       | ✅                  |
-| Front-end  | Angular 22 + Angular Material (tema próprio)          | [`frontend/`](frontend/)   | 🟡 base + login     |
+| Front-end  | Angular 22 + Angular Material (tema próprio)          | [`frontend/`](frontend/)   | 🟡 login + busca    |
 | Infra      | Docker Compose + GitHub Actions (K8s planejado)       | [`infra/`](infra/)         | 🟡 parcial          |
 
 ## Fluxo de trabalho
@@ -51,6 +51,36 @@ dotnet run --project src/ChefExpress.Api  # abre o /scalar no navegador
 
 No ambiente `Development` a API já usa `localhost:3306` e aplica as migrations sozinha
 (veja `backend/src/ChefExpress.Api/appsettings.Development.json`).
+
+### Contas de teste (só em desenvolvimento)
+
+Ao subir a API em `Development` (opção A ou B), as contas abaixo são criadas automaticamente se ainda não
+existirem (`Database:SeedDevelopmentData`). **Senha de todas: `Senha123`.**
+As datas da agenda são **relativas ao dia em que a API sobe**: a cada início, a agenda das contas de teste é
+reposicionada para hoje, então os cenários nunca ficam velhos. Em quase todos os perfis, **daqui a 7 dias** está livre,
+para testar o filtro de data. Dias **reservados** e dias **passados** nunca são apagados (reservas feitas nos testes ficam);
+só somem dias livres futuros que não estão na lista. Os dados ficam em
+[`DevSeedData.cs`](backend/src/ChefExpress.Infrastructure/Persistence/Seeding/DevSeedData.cs): para um cenário novo,
+acrescente uma conta lá.
+
+| E-mail | Perfil | Nome | Para testar |
+|--------|--------|------|-------------|
+| `cliente@chefexpress.dev` | Cliente | Carla Mendes | Cliente principal: busca, pedidos, pagamento e avaliação |
+| `cliente2@chefexpress.dev` | Cliente | Diego Ramos | Segundo cliente: dois clientes disputando a mesma data, conversas separadas |
+| `chef@chefexpress.dev` | Profissional | Ana Souza | Profissional principal: perfil completo, várias datas livres |
+| `chef.churrasco@chefexpress.dev` | Profissional | Bruno Costa | Data já reservada: não aparece na data compartilhada, aparece nas outras |
+| `chef.confeitaria@chefexpress.dev` | Profissional | Juliana Alves | Duas habilidades; bairro diferente na mesma cidade |
+| `chef.gaspar@chefexpress.dev` | Profissional | Marcos Lima | Cidade vizinha (~11 km): busca por raio; o mais barato |
+| `chef.pomerode@chefexpress.dev` | Profissional | Helena Schmitt | Mais longe (~23 km): fica fora de um raio pequeno |
+| `chef.premium@chefexpress.dev` | Profissional | Rafael Duarte | Preço alto (casamentos), ~91 km: testa o preço máximo; todas as habilidades |
+| `chef.saopaulo@chefexpress.dev` | Profissional | Patrícia Nunes | Outro estado (SP): filtro por UF |
+| `chef.ocupado@chefexpress.dev` | Profissional | Lúcia Ferreira | Agenda toda reservada: nunca aparece quando há filtro de data |
+| `chef.sem-agenda@chefexpress.dev` | Profissional | Tiago Rocha | Só datas passadas: sem disponibilidade futura |
+| `chef.sem-mapa@chefexpress.dev` | Profissional | Eduardo Pires | Sem coordenadas (falha no mapa): só aparece pelo filtro de cidade; nome com acento |
+| `chef.novo@chefexpress.dev` | Profissional | Fernanda Dias | Acabou de se cadastrar: perfil vazio, não deve aparecer na busca |
+
+Para recriar tudo do zero: apague o banco (`docker compose down -v`, ou `DROP DATABASE chefexpress;` no MariaDB local)
+e suba a API de novo.
 
 ### Front-end (Angular)
 
@@ -110,6 +140,8 @@ Por que assim:
   O campo `code` (ex.: `Profile.NotFound`) é estável e pode ser usado pelo Angular.
 - Exceções inesperadas viram `500` em ProblemDetails (`GlobalExceptionHandler`), sem vazar detalhes internos.
 - Datas da agenda são **dias fechados** (`DateOnly` → coluna `date`), conforme o Risco 2 do planejamento.
+  Cada dia guarda os **períodos** livres (`DayPeriods`: manhã, tarde, noite; flags na coluna `Periods`,
+  padrão = dia todo). Não há horário exato: o período é só uma faixa do dia.
 - Configuração sensível vem de **variáveis de ambiente** (`ConnectionStrings__Default`, ...).
   Cada seção de configuração tem uma classe `*Options` com `SectionName`, registrada como `IOptions<T>` (`AddSettings`).
 - **Formatação** segue o `.editorconfig` (ex.: `using` do `System` primeiro, em grupos). Antes do commit:
@@ -130,7 +162,7 @@ Por que assim:
 
 ---
 
-## Banco de dados (migrations `InitialCreate`, `AddProfileLocation` e `AddUserAuthentication`)
+## Banco de dados (migrations `InitialCreate`, `AddProfileLocation`, `AddUserAuthentication` e `UseClientGeneratedIds`)
 
 | Tabela                  | Conteúdo                                                                 |
 |-------------------------|--------------------------------------------------------------------------|
@@ -143,6 +175,16 @@ Por que assim:
 A migration `AddProfileLocation` adiciona `Latitude`/`Longitude` (opcionais, com índice) em `professional_profiles`.
 
 Os índices para a busca com filtros (tarefa 9) — cidade/UF, preço e data — já estão criados.
+
+**Duas convenções do `AppDbContext` que valem para todas as tabelas:**
+
+- **Ids gerados no código** (`Entity.Id = Guid.NewGuid()`, configurado com `ValueGeneratedNever`). Assim, um filho novo
+  adicionado a um registro que já está no banco (um dia livre, uma mensagem do pedido) vira `INSERT`. Antes, o EF o
+  tratava como existente e o `SaveChanges` falhava com `DbUpdateConcurrencyException`. A migration
+  `UseClientGeneratedIds` só atualiza o modelo; não muda nenhuma coluna.
+- **`DateTime` sempre em UTC.** O MariaDB não guarda o "tipo" da data, então ao ler marcamos como UTC
+  (`UtcDateTimeConverter`) e o JSON sai com `Z` (ex.: `2026-11-29T22:03:11Z`). Datas da agenda são `DateOnly` e não
+  mudam.
 
 ---
 
@@ -201,6 +243,31 @@ Nada de geocodificação em massa: só chamamos ao salvar um perfil, nunca duran
 | POST   | `/api/auth/register` | Cadastro (Cliente ou Profissional); já devolve o token |
 | POST   | `/api/auth/login`    | Login com e-mail e senha                               |
 | GET    | `/api/auth/me`       | Usuário logado (exige `Authorization: Bearer <token>`) |
+| GET    | `/api/skills`        | Habilidades gastronômicas                              |
+| GET    | `/api/professionals` | Busca com filtros (pública), paginada                  |
+| GET    | `/api/professionals/{id}` | Perfil público do profissional                    |
+
+### Busca de profissionais (tarefa 9)
+
+`GET /api/professionals` — todos os filtros são opcionais e se somam:
+
+| Parâmetro | Exemplo | Regra |
+|-----------|---------|-------|
+| `skillId` | `4` | Tem a habilidade (ids em `GET /api/skills`) |
+| `date` | `2026-12-06` | Livre **e não reservado** nesse dia; de hoje em diante |
+| `period` | `Evening` | Livre nesse período (`Morning` até 12h, `Afternoon` 12h–18h, `Evening` a partir das 18h): no dia de `date` ou, sem data, em algum dia futuro |
+| `maxPrice` | `300` | Preço base até esse valor |
+| `state`, `city` | `SC`, `Blumenau` | UF e cidade (ignora maiúsculas e acentos: `jaragua` = `Jaraguá`) |
+| `latitude`, `longitude`, `radiusKm` | `-26.92`, `-49.07`, `15` | Até X km de um ponto (padrão 30, máx. 300); ordena por distância e devolve `distanceKm` |
+| `page`, `pageSize` | `1`, `12` | Paginação (máx. 50 por página) |
+
+- Só entram perfis **completos** (cidade, UF, preço e ao menos uma habilidade) com **algum dia livre de hoje em diante**.
+- Sem ponto de referência, a ordem é **preço (menor primeiro)**. Perfis sem coordenadas só aparecem pelo filtro de cidade/UF.
+- "Hoje" segue o **horário de Brasília**, não o relógio do servidor (que no Docker está em UTC).
+- Resposta: `{ items, page, pageSize, totalCount, totalPages }`; cada item traz `nextAvailableDate`
+  (a data filtrada ou o próximo dia livre) e `nextAvailablePeriods` (períodos livres nesse dia, ex.: `["Morning","Evening"]`). `averageRating`/`reviewCount` ficam vazios até a tarefa 16.
+- `GET /api/professionals/{id}`: mesmos dados + `availableDates` (próximos dias livres, cada um `{ date, periods }`) e `memberSince`;
+  `404 Professional.NotFound` se o perfil não existir ou estiver incompleto.
 
 Exemplos prontos em `backend/src/ChefExpress.Api/ChefExpress.Api.http`.
 
@@ -229,9 +296,9 @@ geolocalização, que é a base da busca.
 | 6  | Rotas de perfil e habilidades (C#)                | 2h    | Marco       | ⏳     |
 | 7  | Rotas da agenda de datas livres (C#)              | 2h    | Marco       | ⏳     |
 | 8  | Tela "Meu perfil e agenda" (Angular)              | 3h    | Marco       | ⏳     |
-| 9  | Busca com filtros combinados (C# + MariaDB)       | 3h    | Gabriel     | ⏳     |
-| 10 | Tela de busca de profissionais (Angular)          | 3h    | Gabriel     | ⏳     |
-| 11 | Tela do perfil público do profissional (Angular)  | 2h    | Gabriel     | ⏳     |
+| 9  | Busca com filtros combinados (C# + MariaDB)       | 3h    | Gabriel     | ✅     |
+| 10 | Tela de busca de profissionais (Angular)          | 3h    | Gabriel     | ✅     |
+| 11 | Tela do perfil público do profissional (Angular)  | 2h    | Gabriel     | ✅     |
 | 12 | Tabelas de pedidos e mensagens (C# + MariaDB)     | 2h    | Marco       | ⏳     |
 | 13 | Rotas de conversa e proposta, com a taxa (C#)     | 3h    | Marco       | ⏳     |
 | 14 | Tela de negociação / chat do pedido (Angular)     | 3h    | Marco       | ⏳     |
@@ -263,7 +330,8 @@ Total: Marco 15h, Gabriel 14h, mais 2h juntos na tarefa 18.
   `Auth.InvalidCredentials` (401 — mesma mensagem para e-mail inexistente e senha errada).
 - **Profissional:** o cadastro já cria o `ProfessionalProfile` vazio, preenchido depois na tela "Meu Perfil e Agenda".
 - **Chave de assinatura:** `Jwt:Key` (mínimo 32 bytes). Em dev já vem configurada; fora de dev, defina `Jwt__Key`
-  (no Docker: `JWT_KEY` no `.env`). Sem chave válida a API não sobe.
+  (no Docker: `JWT_KEY` no `.env`). Sem chave válida a API não sobe, e **fora de `Development` a chave pública de
+  desenvolvimento é recusada** (`JwtOptions.DevelopmentKey`).
 
 ## Pontos ainda em aberto (`[A VERIFICAR]` no planejamento)
 
@@ -271,10 +339,14 @@ Total: Marco 15h, Gabriel 14h, mais 2h juntos na tarefa 18.
 - Valores da taxa de serviço (percentual e mínimo de cada lado). A **regra** já está decidida, veja abaixo.
 - Lista definitiva de habilidades (a atual está em `SkillConfiguration.cs`).
 - Granularidade do filtro de local (cidade/UF já existe; bairro está como campo opcional).
+- **Mensalidade para o profissional** no lugar da parte dele na taxa (proposta em discussão, veja "Em discussão").
+- **Níveis (tiers) de profissionais e clientes**: entram no MVP ou ficam para depois? (veja "Em discussão").
 
 ## Decisões registradas
 
 ### Taxa de serviço (decidida em 29/11/2026)
+
+> A parte do profissional está em reavaliação: veja a proposta de mensalidade em "Em discussão".
 
 A taxa é **dividida entre cliente e profissional**, e cada lado paga `máximo(mínimo, percentual × valor do serviço)`:
 
@@ -296,4 +368,80 @@ Referências: [Fiverr](https://help.fiverr.com/hc/en-us/articles/37553933600657-
 [Upwork](https://www.upwork.com/pricing) (taxa do cliente + 10% do freelancer),
 [Airbnb](https://www.airbnb.com/help/article/104) (modelo dividido),
 [Take a Chef](https://helpcenter.takeachef.com/understanding-our-18-commission) (18% do chef, referência do setor).
+
+## Em discussão
+
+Propostas analisadas, ainda sem decisão da equipe. Quando forem decididas, passam para "Decisões registradas"
+(e para o backlog, se gerarem tarefas).
+
+### Mensalidade para o profissional + percentual com mínimo para o cliente
+
+**Proposta:** o profissional paga uma mensalidade fixa (em vez da parte dele na taxa de cada pedido) e o cliente
+continua pagando `máximo(mínimo, percentual × valor)` por cima do serviço.
+
+**Motivação da equipe:** evitar que o profissional aumente o preço para compensar a taxa.
+
+**Análise:**
+
+- **O aumento de preço não some:** qualquer custo fixo também é repassado ao preço. A diferença é que a mensalidade
+  não cresce a cada pedido.
+- **Ganho real: marmitas semanais.** Com percentual por pedido, depois do primeiro contato cliente e profissional têm
+  motivo para combinar as próximas semanas fora do app (Risco 3 do planejamento). Com mensalidade, pedidos repetidos não
+  custam nada a mais para o profissional. O cliente ainda paga percentual, então o mínimo dele deve ser baixo.
+- **Risco: cobrar antes de o profissional ganhar algo.** Profissional novo, sem pedidos, paga todo mês; isso dificulta
+  atrair cozinheiros no começo, e sem eles a busca fica vazia. Solução usual: **primeiro mês grátis** (ou plano grátis
+  com limites). Regra prática citada em guias: assinatura é difícil de justificar para quem faz
+  [menos de 4 negócios por ano](https://writing.pointnine.com/p/10-marketplace-monetisation-strategies). Quem faz
+  marmitas semanais passa fácil; quem faz poucos casamentos por ano, não.
+- **Quem já faz assim:** [Booksy](https://biz.booksy.com/en-us/pricing) (beleza: mensalidade fixa, sem comissão nas
+  reservas do marketplace); [GetNinjas](https://tecnoblog.net/responde/como-funciona-o-getninjas/) também cobra o
+  profissional antecipadamente (moedas), com
+  [reclamações frequentes](https://www.reclameaqui.com.br/getninjas/plataforma-pessima-nao-presta-um-bom-atendimento-so-dificulta-a-conversa-pra-voce-desistir-de-tentar-o-reembolso_aJNYqtuJS6aLE2ad/)
+  de quem paga e não fecha serviço. Num [levantamento dos 100 maiores marketplaces](https://www.sharetribe.com/academy/how-top-100-marketplaces-monetize/),
+  cerca de metade cobra só comissão, 17% combinam comissão e assinatura e 16% usam só assinatura.
+- **Impacto no projeto (estimativa ~4–6h):** tabela de assinatura (ativa/vencida), pagamento simulado da mensalidade,
+  tela do plano; a busca (tarefa 9) esconde profissionais sem assinatura ativa; a proposta (tarefa 13) mostra só a taxa
+  do cliente, o que é mais simples que a divisão.
+
+**A decidir:** manter a taxa dividida (decisão atual) ou trocar a parte do profissional pela mensalidade; se trocar,
+valor da mensalidade e se haverá mês grátis.
+
+### Níveis (tiers) para profissionais e clientes
+
+**Proposta:** níveis com benefícios, calculados por valor pago, frequência de uso e avaliações.
+
+**Profissionais** (referências: [Superhost do Airbnb](https://www.airbnb.com/help/article/829/how-do-i-become-a-superhost)
+e [níveis do Fiverr](https://help.fiverr.com/hc/en-us/articles/360010560118-Fiverr-s-new-level-system)):
+
+- **Critérios:** pedidos concluídos, número de clientes **diferentes**, nota média (só depois de um mínimo de
+  avaliações) e taxa de cancelamento. Para comparar: o Superhost exige 10+ estadias, nota 4,8 e menos de 1% de
+  cancelamentos; o Nível 1 do Fiverr exige 5 pedidos, 3 clientes diferentes e nota 4,4.
+- **Deixar o valor faturado de fora para profissionais:** se contar, chefs de casamento sobem de nível só por serem
+  caros. Quantidade de pedidos e de clientes diferentes medem o mesmo esforço de forma mais justa.
+- **Benefícios:** selo no perfil, posição melhor na busca, desconto na mensalidade ou na taxa.
+- **Avaliação:** últimos 12 meses, reavaliada periodicamente (o Airbnb reavalia a cada trimestre); ao cair abaixo dos
+  critérios, prazo para recuperar antes de descer de nível (o Fiverr dá 30 dias).
+
+**Clientes:**
+
+- **Critérios:** frequência (pedidos concluídos nos últimos 6–12 meses) e valor gasto. Avaliações ainda não servem:
+  no planejamento só o cliente avalia o profissional, não o contrário.
+- **Melhor benefício: taxa do cliente menor.** Liga os níveis ao modelo de taxa e ataca o maior vazamento: o cliente de
+  marmitas semanais que vê a taxa cair tem menos motivo para combinar fora do app.
+- **Atenção:** a Uber [encerrou seu programa gratuito de níveis](https://techcrunch.com/2022/08/14/uber-to-sunset-free-loyalty-program-in-favor-of-subscription-membership/)
+  em 2022 e passou para assinatura paga, aparentemente por falta de retorno. Para o TCC o nível de cliente é uma boa
+  demonstração; num produto real, manter os benefícios em descontos na taxa.
+
+**Riscos:**
+
+- **Pedidos falsos:** com pagamento simulado, dois amigos podem criar pedidos falsos para subir de nível. Exigir
+  clientes diferentes e contar só avaliações de pedidos concluídos reduz isso.
+- **Profissional novo enterrado na busca:** se o nível influenciar a ordem, dar um selo "Novo" para ele ser visto.
+
+**Impacto no projeto (estimativa ~4–6h):** depende dos dados das tarefas 12–17 (pedidos e avaliações). Os níveis
+podem ser calculados a partir desses dados quando forem exibidos, sem tabelas novas, com a regra num único lugar e os
+limites na configuração (como a taxa). Seriam 1 ou 2 tarefas novas depois do MVP.
+
+**A decidir:** entram no MVP (tarefas 19–20) ou ficam na lista "Depois" do planejamento; quais critérios e limites
+usar em cada nível; quais benefícios.
 

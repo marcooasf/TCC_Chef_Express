@@ -65,4 +65,72 @@ public sealed class DomainModelTests
         Assert.True(date.IsBooked);
         Assert.Throws<InvalidOperationException>(date.Book);
     }
+
+    [Fact]
+    public void New_available_date_is_free_all_day_unless_periods_are_given()
+    {
+        var profile = ProfessionalProfile.CreateFor(User.Create("João", "joao@example.com", Hash, UserRole.Professional));
+
+        var allDay = profile.AddAvailableDate(new DateOnly(2026, 12, 20));
+        var dinner = profile.AddAvailableDate(new DateOnly(2026, 12, 21), DayPeriods.Evening);
+
+        Assert.Equal(DayPeriods.All, allDay.Periods);
+        Assert.Equal(DayPeriods.Evening, dinner.Periods);
+    }
+
+    [Theory]
+    [InlineData(DayPeriods.None)]
+    [InlineData((DayPeriods)8)]
+    public void Available_date_rejects_invalid_periods(DayPeriods periods)
+    {
+        var profile = ProfessionalProfile.CreateFor(User.Create("João", "joao@example.com", Hash, UserRole.Professional));
+        var date = profile.AddAvailableDate(new DateOnly(2026, 12, 20));
+
+        Assert.Throws<ArgumentException>(() => date.SetPeriods(periods));
+        Assert.Equal(DayPeriods.All, date.Periods);
+    }
+
+    [Fact]
+    public void Periods_split_into_single_periods_in_day_order()
+    {
+        Assert.Equal([DayPeriods.Morning, DayPeriods.Afternoon, DayPeriods.Evening], DayPeriods.All.Split());
+        Assert.Equal([DayPeriods.Morning, DayPeriods.Evening], (DayPeriods.Evening | DayPeriods.Morning).Split());
+        Assert.Empty(DayPeriods.None.Split());
+    }
+
+    [Theory]
+    [InlineData("/images/chefs/ana.jpg")]
+    [InlineData("https://cdn.example.com/a.jpg")]
+    public void Photo_accepts_site_paths_and_https(string url)
+    {
+        var profile = ProfessionalProfile.CreateFor(User.Create("João", "joao@example.com", Hash, UserRole.Professional));
+
+        profile.SetPhotoUrl(url);
+
+        Assert.Equal(url, profile.PhotoUrl);
+    }
+
+    [Theory]
+    [InlineData("http://example.com/a.jpg")]
+    [InlineData("//evil.example.com/a.jpg")]
+    [InlineData("javascript:alert(1)")]
+    [InlineData("images/a.jpg")]
+    public void Photo_rejects_other_urls(string url)
+    {
+        var profile = ProfessionalProfile.CreateFor(User.Create("João", "joao@example.com", Hash, UserRole.Professional));
+
+        Assert.Throws<ArgumentException>(() => profile.SetPhotoUrl(url));
+        Assert.Null(profile.PhotoUrl);
+    }
+
+    [Fact]
+    public void Blank_photo_clears_it()
+    {
+        var profile = ProfessionalProfile.CreateFor(User.Create("João", "joao@example.com", Hash, UserRole.Professional));
+        profile.SetPhotoUrl("/images/chefs/ana.jpg");
+
+        profile.SetPhotoUrl("  ");
+
+        Assert.Null(profile.PhotoUrl);
+    }
 }

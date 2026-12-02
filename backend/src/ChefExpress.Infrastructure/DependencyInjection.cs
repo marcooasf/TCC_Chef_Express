@@ -4,11 +4,13 @@ using ChefExpress.Infrastructure.Authentication;
 using ChefExpress.Infrastructure.Geocoding;
 using ChefExpress.Infrastructure.Persistence;
 using ChefExpress.Infrastructure.Persistence.Repositories;
+using ChefExpress.Infrastructure.Persistence.Seeding;
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -16,7 +18,8 @@ namespace ChefExpress.Infrastructure;
 
 public static class DependencyInjection
 {
-    public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
+    public static IServiceCollection AddInfrastructure(
+        this IServiceCollection services, IConfiguration configuration, IHostEnvironment environment)
     {
         var dbOptions = services.AddSettings<DatabaseOptions>(configuration, DatabaseOptions.SectionName);
 
@@ -32,9 +35,11 @@ public static class DependencyInjection
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<AppDbContext>());
         // Repositories (one per module)
         services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<IProfessionalSearchRepository, ProfessionalSearchRepository>();
+        services.AddScoped<DevDataSeeder>();
 
         // Authentication adapters
-        services.AddSettings<JwtOptions>(configuration, JwtOptions.SectionName).EnsureValid();
+        services.AddSettings<JwtOptions>(configuration, JwtOptions.SectionName).EnsureValid(environment.IsDevelopment());
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<ITokenService, JwtTokenService>();
         services.AddSingleton<IPasswordHasher, PasswordHasher>();
@@ -72,5 +77,17 @@ public static class DependencyInjection
         logger.LogInformation("Applying database migrations...");
         await db.Database.MigrateAsync();
         logger.LogInformation("Database is up to date.");
+    }
+
+    /// <summary>
+    /// Inserts the development test accounts if <c>Database:SeedDevelopmentData</c> is true.
+    /// Call it only in the Development environment (see Program.cs).
+    /// </summary>
+    public static async Task SeedDevelopmentDataIfEnabledAsync(this IServiceProvider services)
+    {
+        using var scope = services.CreateScope();
+        var options = scope.ServiceProvider.GetRequiredService<IOptions<DatabaseOptions>>().Value;
+        if (options.SeedDevelopmentData)
+            await scope.ServiceProvider.GetRequiredService<DevDataSeeder>().SeedAsync();
     }
 }

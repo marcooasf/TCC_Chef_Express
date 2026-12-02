@@ -19,6 +19,14 @@ public sealed class ProfessionalProfile : Entity
     /// <summary>Optional — the location filter granularity is still "[A VERIFICAR]".</summary>
     public string? Neighborhood { get; private set; }
     public decimal BasePrice { get; private set; }
+
+    /// <summary>
+    /// Profile picture: a site-relative path (e.g. <c>/images/chefs/ana.jpg</c>) or an https URL.
+    /// Null shows the initials. Uploading is task 8; the seed sets it for the test accounts.
+    /// </summary>
+    public string? PhotoUrl { get; private set; }
+
+    public const int PhotoUrlMaxLength = 500;
     public DateTime UpdatedAt { get; private set; }
 
     /// <summary>
@@ -79,6 +87,22 @@ public sealed class ProfessionalProfile : Entity
         return changed;
     }
 
+    /// <summary>Sets or clears (null/blank) the profile picture.</summary>
+    public void SetPhotoUrl(string? url)
+    {
+        url = string.IsNullOrWhiteSpace(url) ? null : url.Trim();
+        if (url is not null && !IsValidPhotoUrl(url))
+            throw new ArgumentException($"'{url}' is not a site-relative path or an https URL.", nameof(url));
+
+        PhotoUrl = url;
+        Touch();
+    }
+
+    private static bool IsValidPhotoUrl(string url) =>
+        url.Length <= PhotoUrlMaxLength &&
+        ((url.StartsWith('/') && !url.StartsWith("//", StringComparison.Ordinal)) ||
+         (Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps));
+
     public void SetLocation(GeoPoint point)
     {
         var rounded = point.Round(LocationDecimals);
@@ -94,13 +118,14 @@ public sealed class ProfessionalProfile : Entity
         Touch();
     }
 
-    public AvailableDate AddAvailableDate(DateOnly date)
+    /// <summary>Adds a free day (all periods by default). An existing day is returned unchanged.</summary>
+    public AvailableDate AddAvailableDate(DateOnly date, DayPeriods periods = DayPeriods.All)
     {
         var existing = AvailableDates.FirstOrDefault(d => d.Date == date);
         if (existing is not null)
             return existing;
 
-        var available = new AvailableDate(Id, date);
+        var available = new AvailableDate(Id, date, periods);
         AvailableDates.Add(available);
         Touch();
         return available;

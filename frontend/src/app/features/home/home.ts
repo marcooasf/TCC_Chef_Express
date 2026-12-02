@@ -1,5 +1,5 @@
-import { formatDate } from '@angular/common';
-import { Component, inject, LOCALE_ID } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDatepickerModule } from '@angular/material/datepicker';
@@ -8,8 +8,11 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { Router, RouterLink } from '@angular/router';
-import { SKILLS } from '../../core/config/skills';
-import { MoneyInput } from '../../shared/money-input/money-input';
+import { startOfToday } from '../../core/dates/date-only';
+import { DAY_PERIODS, DayPeriod } from '../../core/professionals/day-periods';
+import { ProfessionalsApi } from '../../core/professionals/professionals.api';
+import { toQueryParams } from '../../core/professionals/search-filters';
+import { HeroDuo } from './hero-duo/hero-duo';
 
 interface Step {
   icon: string;
@@ -28,30 +31,31 @@ interface Step {
     MatInputModule,
     MatSelectModule,
     MatDatepickerModule,
-    MoneyInput,
+    HeroDuo,
   ],
   templateUrl: './home.html',
   styleUrl: './home.scss',
 })
 export class Home {
   private readonly router = inject(Router);
-  private readonly locale = inject(LOCALE_ID);
 
-  protected readonly skills = SKILLS;
-  protected readonly today = new Date();
+  /** From the API; empty (only "any skill") if it is offline. */
+  protected readonly skills = toSignal(inject(ProfessionalsApi).skills(), { initialValue: [] });
+  protected readonly today = startOfToday();
+  protected readonly periods = DAY_PERIODS;
 
   protected readonly search = inject(NonNullableFormBuilder).group({
-    skill: '',
+    skillId: null as number | null,
     city: '',
     date: null as Date | null,
-    maxPrice: null as number | null,
+    period: null as DayPeriod | null,
   });
 
   protected readonly steps: Step[] = [
     {
       icon: 'manage_search',
       title: 'Busque',
-      text: 'Filtre por habilidade, data livre, cidade e preço. Só aparece quem está disponível no dia.',
+      text: 'Filtre por habilidade, data, período do dia, cidade e preço. Só aparece quem está livre.',
     },
     {
       icon: 'forum',
@@ -71,14 +75,9 @@ export class Home {
   ];
 
   protected submitSearch(): void {
-    const { skill, city, date, maxPrice } = this.search.getRawValue();
+    const { skillId, city, date, period } = this.search.getRawValue();
     void this.router.navigate(['/buscar'], {
-      queryParams: {
-        habilidade: skill || null,
-        cidade: city.trim() || null,
-        data: date ? formatDate(date, 'yyyy-MM-dd', this.locale) : null,
-        precoMax: maxPrice ?? null,
-      },
+      queryParams: toQueryParams({ skillId, city, date, period }),
     });
   }
 }

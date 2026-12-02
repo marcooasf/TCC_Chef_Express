@@ -7,7 +7,7 @@ import { MatIconModule } from '@angular/material/icon';
   imports: [MatIconModule],
   template: `
     <div class="frame">
-      <aside class="aside" aria-hidden="true">
+      <aside class="aside doodles" aria-hidden="true">
         <div class="aside-inner">
           <span class="eyebrow">{{ eyebrow() }}</span>
           <p class="quote">{{ quote() }}</p>
@@ -38,20 +38,18 @@ import { MatIconModule } from '@angular/material/icon';
       display: flex;
       align-items: flex-end;
       padding: var(--space-8) var(--space-7);
-      background: var(--mat-sys-inverse-surface);
-      color: var(--mat-sys-inverse-on-surface);
+      background: var(--brand-teal-deep);
+      color: var(--brand-cream);
       overflow: hidden;
       &::before {
         content: '';
         position: absolute;
         inset: 0;
-        background:
-          radial-gradient(
-            circle at 20% 15%,
-            color-mix(in srgb, var(--mat-sys-inverse-primary) 35%, transparent),
-            transparent 55%
-          ),
-          repeating-linear-gradient(90deg, rgb(255 255 255 / 0.04) 0 1px, transparent 1px 32px);
+        background: radial-gradient(
+          circle at 20% 15%,
+          color-mix(in srgb, var(--brand-terracotta) 45%, transparent),
+          transparent 55%
+        );
       }
     }
     .aside-inner {
@@ -61,7 +59,7 @@ import { MatIconModule } from '@angular/material/icon';
       max-width: 420px;
     }
     .eyebrow {
-      color: var(--mat-sys-inverse-primary);
+      color: var(--brand-ember);
     }
     .quote {
       font-family: var(--font-display);
@@ -85,7 +83,7 @@ import { MatIconModule } from '@angular/material/icon';
       font: var(--mat-sys-body-medium);
     }
     li mat-icon {
-      color: var(--mat-sys-inverse-primary);
+      color: var(--brand-ember);
       flex: none;
     }
     .content {

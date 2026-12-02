@@ -26,7 +26,6 @@ namespace ChefExpress.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("ChefExpress.Domain.Professionals.AvailableDate", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("char(36)");
 
                     b.Property<DateOnly>("Date")
@@ -36,6 +35,11 @@ namespace ChefExpress.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("tinyint(1)")
                         .HasDefaultValue(false);
+
+                    b.Property<byte>("Periods")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("tinyint unsigned")
+                        .HasDefaultValue((byte)7);
 
                     b.Property<Guid>("ProfessionalProfileId")
                         .HasColumnType("char(36)");
@@ -53,7 +57,6 @@ namespace ChefExpress.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("ChefExpress.Domain.Professionals.ProfessionalProfile", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("char(36)");
 
                     b.Property<decimal>("BasePrice")
@@ -78,6 +81,10 @@ namespace ChefExpress.Infrastructure.Persistence.Migrations
                     b.Property<string>("Neighborhood")
                         .HasMaxLength(100)
                         .HasColumnType("varchar(100)");
+
+                    b.Property<string>("PhotoUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
 
                     b.Property<string>("State")
                         .IsRequired()
@@ -152,7 +159,6 @@ namespace ChefExpress.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("ChefExpress.Domain.Users.User", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("char(36)");
 
                     b.Property<DateTime>("CreatedAt")
