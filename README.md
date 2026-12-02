@@ -52,6 +52,36 @@ dotnet run --project src/ChefExpress.Api  # abre o /scalar no navegador
 No ambiente `Development` a API já usa `localhost:3306` e aplica as migrations sozinha
 (veja `backend/src/ChefExpress.Api/appsettings.Development.json`).
 
+### Contas de teste (só em desenvolvimento)
+
+Ao subir a API em `Development` (opção A ou B), as contas abaixo são criadas automaticamente se ainda não
+existirem (`Database:SeedDevelopmentData`). **Senha de todas: `Senha123`.**
+As datas da agenda são **relativas ao dia em que a API sobe**: a cada início, a agenda das contas de teste é
+reposicionada para hoje, então os cenários nunca ficam velhos. Em quase todos os perfis, **daqui a 7 dias** está livre,
+para testar o filtro de data. Dias **reservados** e dias **passados** nunca são apagados (reservas feitas nos testes ficam);
+só somem dias livres futuros que não estão na lista. Os dados ficam em
+[`DevSeedData.cs`](backend/src/ChefExpress.Infrastructure/Persistence/Seeding/DevSeedData.cs): para um cenário novo,
+acrescente uma conta lá.
+
+| E-mail | Perfil | Nome | Para testar |
+|--------|--------|------|-------------|
+| `cliente@chefexpress.dev` | Cliente | Carla Mendes | Cliente principal: busca, pedidos, pagamento e avaliação |
+| `cliente2@chefexpress.dev` | Cliente | Diego Ramos | Segundo cliente: dois clientes disputando a mesma data, conversas separadas |
+| `chef@chefexpress.dev` | Profissional | Ana Souza | Profissional principal: perfil completo, várias datas livres |
+| `chef.churrasco@chefexpress.dev` | Profissional | Bruno Costa | Data já reservada: não aparece na data compartilhada, aparece nas outras |
+| `chef.confeitaria@chefexpress.dev` | Profissional | Juliana Alves | Duas habilidades; bairro diferente na mesma cidade |
+| `chef.gaspar@chefexpress.dev` | Profissional | Marcos Lima | Cidade vizinha (~11 km): busca por raio; o mais barato |
+| `chef.pomerode@chefexpress.dev` | Profissional | Helena Schmitt | Mais longe (~23 km): fica fora de um raio pequeno |
+| `chef.premium@chefexpress.dev` | Profissional | Rafael Duarte | Preço alto (casamentos), ~91 km: testa o preço máximo; todas as habilidades |
+| `chef.saopaulo@chefexpress.dev` | Profissional | Patrícia Nunes | Outro estado (SP): filtro por UF |
+| `chef.ocupado@chefexpress.dev` | Profissional | Lúcia Ferreira | Agenda toda reservada: nunca aparece quando há filtro de data |
+| `chef.sem-agenda@chefexpress.dev` | Profissional | Tiago Rocha | Só datas passadas: sem disponibilidade futura |
+| `chef.sem-mapa@chefexpress.dev` | Profissional | Eduardo Pires | Sem coordenadas (falha no mapa): só aparece pelo filtro de cidade; nome com acento |
+| `chef.novo@chefexpress.dev` | Profissional | Fernanda Dias | Acabou de se cadastrar: perfil vazio, não deve aparecer na busca |
+
+Para recriar tudo do zero: apague o banco (`docker compose down -v`, ou `DROP DATABASE chefexpress;` no MariaDB local)
+e suba a API de novo.
+
 ### Front-end (Angular)
 
 Com a API rodando (opção B):
@@ -271,10 +301,14 @@ Total: Marco 15h, Gabriel 14h, mais 2h juntos na tarefa 18.
 - Valores da taxa de serviço (percentual e mínimo de cada lado). A **regra** já está decidida, veja abaixo.
 - Lista definitiva de habilidades (a atual está em `SkillConfiguration.cs`).
 - Granularidade do filtro de local (cidade/UF já existe; bairro está como campo opcional).
+- **Mensalidade para o profissional** no lugar da parte dele na taxa (proposta em discussão, veja "Em discussão").
+- **Níveis (tiers) de profissionais e clientes**: entram no MVP ou ficam para depois? (veja "Em discussão").
 
 ## Decisões registradas
 
 ### Taxa de serviço (decidida em 29/11/2026)
+
+> A parte do profissional está em reavaliação: veja a proposta de mensalidade em "Em discussão".
 
 A taxa é **dividida entre cliente e profissional**, e cada lado paga `máximo(mínimo, percentual × valor do serviço)`:
 
@@ -296,4 +330,80 @@ Referências: [Fiverr](https://help.fiverr.com/hc/en-us/articles/37553933600657-
 [Upwork](https://www.upwork.com/pricing) (taxa do cliente + 10% do freelancer),
 [Airbnb](https://www.airbnb.com/help/article/104) (modelo dividido),
 [Take a Chef](https://helpcenter.takeachef.com/understanding-our-18-commission) (18% do chef, referência do setor).
+
+## Em discussão
+
+Propostas analisadas, ainda sem decisão da equipe. Quando forem decididas, passam para "Decisões registradas"
+(e para o backlog, se gerarem tarefas).
+
+### Mensalidade para o profissional + percentual com mínimo para o cliente
+
+**Proposta:** o profissional paga uma mensalidade fixa (em vez da parte dele na taxa de cada pedido) e o cliente
+continua pagando `máximo(mínimo, percentual × valor)` por cima do serviço.
+
+**Motivação da equipe:** evitar que o profissional aumente o preço para compensar a taxa.
+
+**Análise:**
+
+- **O aumento de preço não some:** qualquer custo fixo também é repassado ao preço. A diferença é que a mensalidade
+  não cresce a cada pedido.
+- **Ganho real: marmitas semanais.** Com percentual por pedido, depois do primeiro contato cliente e profissional têm
+  motivo para combinar as próximas semanas fora do app (Risco 3 do planejamento). Com mensalidade, pedidos repetidos não
+  custam nada a mais para o profissional. O cliente ainda paga percentual, então o mínimo dele deve ser baixo.
+- **Risco: cobrar antes de o profissional ganhar algo.** Profissional novo, sem pedidos, paga todo mês; isso dificulta
+  atrair cozinheiros no começo, e sem eles a busca fica vazia. Solução usual: **primeiro mês grátis** (ou plano grátis
+  com limites). Regra prática citada em guias: assinatura é difícil de justificar para quem faz
+  [menos de 4 negócios por ano](https://writing.pointnine.com/p/10-marketplace-monetisation-strategies). Quem faz
+  marmitas semanais passa fácil; quem faz poucos casamentos por ano, não.
+- **Quem já faz assim:** [Booksy](https://biz.booksy.com/en-us/pricing) (beleza: mensalidade fixa, sem comissão nas
+  reservas do marketplace); [GetNinjas](https://tecnoblog.net/responde/como-funciona-o-getninjas/) também cobra o
+  profissional antecipadamente (moedas), com
+  [reclamações frequentes](https://www.reclameaqui.com.br/getninjas/plataforma-pessima-nao-presta-um-bom-atendimento-so-dificulta-a-conversa-pra-voce-desistir-de-tentar-o-reembolso_aJNYqtuJS6aLE2ad/)
+  de quem paga e não fecha serviço. Num [levantamento dos 100 maiores marketplaces](https://www.sharetribe.com/academy/how-top-100-marketplaces-monetize/),
+  cerca de metade cobra só comissão, 17% combinam comissão e assinatura e 16% usam só assinatura.
+- **Impacto no projeto (estimativa ~4–6h):** tabela de assinatura (ativa/vencida), pagamento simulado da mensalidade,
+  tela do plano; a busca (tarefa 9) esconde profissionais sem assinatura ativa; a proposta (tarefa 13) mostra só a taxa
+  do cliente, o que é mais simples que a divisão.
+
+**A decidir:** manter a taxa dividida (decisão atual) ou trocar a parte do profissional pela mensalidade; se trocar,
+valor da mensalidade e se haverá mês grátis.
+
+### Níveis (tiers) para profissionais e clientes
+
+**Proposta:** níveis com benefícios, calculados por valor pago, frequência de uso e avaliações.
+
+**Profissionais** (referências: [Superhost do Airbnb](https://www.airbnb.com/help/article/829/how-do-i-become-a-superhost)
+e [níveis do Fiverr](https://help.fiverr.com/hc/en-us/articles/360010560118-Fiverr-s-new-level-system)):
+
+- **Critérios:** pedidos concluídos, número de clientes **diferentes**, nota média (só depois de um mínimo de
+  avaliações) e taxa de cancelamento. Para comparar: o Superhost exige 10+ estadias, nota 4,8 e menos de 1% de
+  cancelamentos; o Nível 1 do Fiverr exige 5 pedidos, 3 clientes diferentes e nota 4,4.
+- **Deixar o valor faturado de fora para profissionais:** se contar, chefs de casamento sobem de nível só por serem
+  caros. Quantidade de pedidos e de clientes diferentes medem o mesmo esforço de forma mais justa.
+- **Benefícios:** selo no perfil, posição melhor na busca, desconto na mensalidade ou na taxa.
+- **Avaliação:** últimos 12 meses, reavaliada periodicamente (o Airbnb reavalia a cada trimestre); ao cair abaixo dos
+  critérios, prazo para recuperar antes de descer de nível (o Fiverr dá 30 dias).
+
+**Clientes:**
+
+- **Critérios:** frequência (pedidos concluídos nos últimos 6–12 meses) e valor gasto. Avaliações ainda não servem:
+  no planejamento só o cliente avalia o profissional, não o contrário.
+- **Melhor benefício: taxa do cliente menor.** Liga os níveis ao modelo de taxa e ataca o maior vazamento: o cliente de
+  marmitas semanais que vê a taxa cair tem menos motivo para combinar fora do app.
+- **Atenção:** a Uber [encerrou seu programa gratuito de níveis](https://techcrunch.com/2022/08/14/uber-to-sunset-free-loyalty-program-in-favor-of-subscription-membership/)
+  em 2022 e passou para assinatura paga, aparentemente por falta de retorno. Para o TCC o nível de cliente é uma boa
+  demonstração; num produto real, manter os benefícios em descontos na taxa.
+
+**Riscos:**
+
+- **Pedidos falsos:** com pagamento simulado, dois amigos podem criar pedidos falsos para subir de nível. Exigir
+  clientes diferentes e contar só avaliações de pedidos concluídos reduz isso.
+- **Profissional novo enterrado na busca:** se o nível influenciar a ordem, dar um selo "Novo" para ele ser visto.
+
+**Impacto no projeto (estimativa ~4–6h):** depende dos dados das tarefas 12–17 (pedidos e avaliações). Os níveis
+podem ser calculados a partir desses dados quando forem exibidos, sem tabelas novas, com a regra num único lugar e os
+limites na configuração (como a taxa). Seriam 1 ou 2 tarefas novas depois do MVP.
+
+**A decidir:** entram no MVP (tarefas 19–20) ou ficam na lista "Depois" do planejamento; quais critérios e limites
+usar em cada nível; quais benefícios.
 
