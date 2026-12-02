@@ -4,7 +4,6 @@ using ChefExpress.Domain.Users;
 
 namespace ChefExpress.Application.Auth;
 
-/// <summary>Input validation for sign-up/login. Keys match the JSON field names (camelCase).</summary>
 internal static class AuthValidator
 {
     public const int PasswordMinLength = 8;
@@ -57,6 +56,6 @@ internal static class AuthValidator
 
     private static bool IsValidEmail(string value) =>
         MailAddress.TryCreate(value, out var address)
-        && address.Address == value          // rejects display-name forms like "Ana <a@b.com>"
-        && address.Host.Contains('.');
+        && address.Address == value          // recusa formatos como "Ana <a@b.com>"
+        && address.Host.Contains('.');       // exige domínio com ponto (ex: gmail.com)
 }
