@@ -182,13 +182,11 @@ namespace ChefExpress.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("char(36)");
 
+                    b.Property<byte>("BookedPeriods")
+                        .HasColumnType("tinyint unsigned");
+
                     b.Property<DateOnly>("Date")
                         .HasColumnType("date");
-
-                    b.Property<bool>("IsBooked")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("tinyint(1)")
-                        .HasDefaultValue(false);
 
                     b.Property<byte>("Periods")
                         .ValueGeneratedOnAdd()
@@ -200,7 +198,7 @@ namespace ChefExpress.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Date", "IsBooked");
+                    b.HasIndex("Date");
 
                     b.HasIndex("ProfessionalProfileId", "Date")
                         .IsUnique();

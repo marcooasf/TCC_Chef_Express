@@ -43,14 +43,18 @@ public sealed class DevSeedDataTests
         Assert.Contains(Accounts, a => a.Role == UserRole.Professional && a.Profile is null);           // empty profile
         Assert.Contains(Profiles, p => p.Latitude is null);                                            // no coordinates
         Assert.Contains(Profiles, p => p.Dates.All(d => d.DaysFromToday < 0));                         // no future dates
-        Assert.Contains(Profiles, p => p.Dates.Length > 0 && p.Dates.All(d => d.Booked));              // fully booked
-        Assert.Contains(Profiles, p => p.Dates.Any(d => d.Booked) && p.Dates.Any(d => !d.Booked));     // partly booked
+        Assert.Contains(Profiles, p => p.Dates.Length > 0 && p.Dates.All(d => d.Booked == d.Periods)); // fully booked
+        Assert.Contains(Profiles, p => p.Dates.Any(d => d.Booked != DayPeriods.None)
+            && p.Dates.Any(d => d.Booked == DayPeriods.None));                                         // some days booked
+        Assert.Contains(Profiles.SelectMany(p => p.Dates),
+            d => d.Booked != DayPeriods.None && d.Booked != d.Periods);                                 // one period booked, the rest free
+        Assert.All(Profiles.SelectMany(p => p.Dates), d => Assert.Equal(d.Booked, d.Booked & d.Periods)); // booked inside offered
         Assert.Contains(Profiles, p => p.State != "SC");                                               // other state
-        Assert.True(Profiles.Count(p => p.Dates.Any(d => d.DaysFromToday == DevSeedData.SharedDay && !d.Booked)) >= 5);
+        Assert.True(Profiles.Count(p => p.Dates.Any(d => d.DaysFromToday == DevSeedData.SharedDay && d.Booked == DayPeriods.None)) >= 5);
         Assert.True(Profiles.Select(p => p.BasePrice).Distinct().Count() >= 5);
         Assert.Equal(Profiles.Count(), Profiles.Select(p => p.PhotoUrl).Distinct().Count()); // one photo each                        // price range
         // Period filter on the shared day: some free only at night, some never at night.
-        var sharedDays = Profiles.SelectMany(p => p.Dates).Where(d => d.DaysFromToday == DevSeedData.SharedDay && !d.Booked).ToList();
+        var sharedDays = Profiles.SelectMany(p => p.Dates).Where(d => d.DaysFromToday == DevSeedData.SharedDay && d.Booked == DayPeriods.None).ToList();
         Assert.Contains(sharedDays, d => d.Periods == DayPeriods.Evening);
         Assert.Contains(sharedDays, d => !d.Periods.HasFlag(DayPeriods.Evening));
     }
@@ -59,7 +63,8 @@ public sealed class DevSeedDataTests
 public sealed class SeedAgendaTests
 {
     private static readonly DateOnly Today = new(2026, 12, 3);
-    private static readonly SeedDate[] Seed = [new(-3), new(2), new(7, Booked: true), new(10)];
+    private static readonly SeedDate[] Seed = [new(-3), new(2), new(7, Booked: DayPeriods.All), new(10)];
+    private const DayPeriods Morning = DayPeriods.Morning, Evening = DayPeriods.Evening, All = DayPeriods.All;
 
     private static DateOnly Day(int offset) => Today.AddDays(offset);
 
@@ -69,7 +74,7 @@ public sealed class SeedAgendaTests
         var plan = SeedAgenda.Plan([], Seed, Today);
 
         Assert.Equal(
-            [new AgendaDay(Day(-3), false), new AgendaDay(Day(2), false), new AgendaDay(Day(7), true), new AgendaDay(Day(10), false)],
+            [new AgendaDay(Day(-3)), new AgendaDay(Day(2)), new AgendaDay(Day(7), All), new AgendaDay(Day(10))],
             plan.ToAdd);
         Assert.Empty(plan.ToBook);
         Assert.Empty(plan.ToRemove);
@@ -78,7 +83,7 @@ public sealed class SeedAgendaTests
     [Fact]
     public void Agenda_already_up_to_date_is_left_alone()
     {
-        var current = new[] { new AgendaDay(Day(-3), false), new AgendaDay(Day(2), false), new AgendaDay(Day(7), true), new AgendaDay(Day(10), false) };
+        var current = new[] { new AgendaDay(Day(-3)), new AgendaDay(Day(2)), new AgendaDay(Day(7), All), new AgendaDay(Day(10)) };
 
         Assert.True(SeedAgenda.Plan(current, Seed, Today).IsEmpty);
     }
@@ -87,12 +92,12 @@ public sealed class SeedAgendaTests
     public void Agenda_seeded_days_ago_moves_to_today()
     {
         // Seeded 4 days earlier: every day is 4 days behind.
-        var current = new[] { new AgendaDay(Day(-7), false), new AgendaDay(Day(-2), false), new AgendaDay(Day(3), true), new AgendaDay(Day(6), false) };
+        var current = new[] { new AgendaDay(Day(-7)), new AgendaDay(Day(-2)), new AgendaDay(Day(3), All), new AgendaDay(Day(6)) };
 
         var plan = SeedAgenda.Plan(current, Seed, Today);
 
         Assert.Equal([Day(-3), Day(2), Day(7), Day(10)], plan.ToAdd.Select(d => d.Date));
-        Assert.True(plan.ToAdd.Single(d => d.Date == Day(7)).Booked);
+        Assert.Equal(All, plan.ToAdd.Single(d => d.Date == Day(7)).Booked);
         Assert.Equal([Day(6)], plan.ToRemove);   // free future day not in the seed
         Assert.Empty(plan.ToBook);               // past days and the old booked day (+3) stay
     }
@@ -100,26 +105,50 @@ public sealed class SeedAgendaTests
     [Fact]
     public void Bookings_made_while_testing_are_kept_and_never_unbooked()
     {
-        var current = new[] { new AgendaDay(Day(2), true), new AgendaDay(Day(5), true), new AgendaDay(Day(7), false), new AgendaDay(Day(10), false) };
+        var current = new[] { new AgendaDay(Day(2), All), new AgendaDay(Day(5), Morning), new AgendaDay(Day(7)), new AgendaDay(Day(10)) };
 
         var plan = SeedAgenda.Plan(current, Seed, Today);
 
-        Assert.DoesNotContain(Day(5), plan.ToRemove);   // booked during a test: kept
-        Assert.Equal([Day(7)], plan.ToBook);            // the seed wants this day booked
+        Assert.DoesNotContain(Day(5), plan.ToRemove);                 // a period booked during a test: kept
+        Assert.Equal([new PeriodChange(Day(7), All)], plan.ToBook);    // the seed wants this day booked
         Assert.Equal([Day(-3)], plan.ToAdd.Select(d => d.Date));
         Assert.Empty(plan.ToRemove);
+        Assert.Empty(plan.ToSetPeriods);                              // day 2 keeps its booking
     }
 
     [Fact]
     public void Seed_periods_are_applied_to_new_and_existing_days()
     {
-        SeedDate[] seed = [new(2, Periods: DayPeriods.Morning), new(10, Periods: DayPeriods.Evening)];
-        var current = new[] { new AgendaDay(Day(10), false) };   // created before periods existed: all day
+        SeedDate[] seed = [new(2, Periods: Morning), new(10, Periods: Evening)];
+        var current = new[] { new AgendaDay(Day(10)) };   // created before periods existed: all day
 
         var plan = SeedAgenda.Plan(current, seed, Today);
 
-        Assert.Equal([new AgendaDay(Day(2), false, DayPeriods.Morning)], plan.ToAdd);
-        Assert.Equal([new PeriodChange(Day(10), DayPeriods.Evening)], plan.ToSetPeriods);
-        Assert.True(SeedAgenda.Plan([new AgendaDay(Day(2), false, DayPeriods.Morning), new AgendaDay(Day(10), false, DayPeriods.Evening)], seed, Today).IsEmpty);
+        Assert.Equal([new AgendaDay(Day(2), Periods: Morning)], plan.ToAdd);
+        Assert.Equal([new PeriodChange(Day(10), Evening)], plan.ToSetPeriods);
+        Assert.True(SeedAgenda.Plan([new AgendaDay(Day(2), Periods: Morning), new AgendaDay(Day(10), Periods: Evening)], seed, Today).IsEmpty);
+    }
+
+    [Fact]
+    public void Only_the_missing_periods_are_booked()
+    {
+        SeedDate[] seed = [new(10, Booked: Morning | Evening)];
+        var current = new[] { new AgendaDay(Day(10), Morning) };   // the morning is already booked
+
+        var plan = SeedAgenda.Plan(current, seed, Today);
+
+        Assert.Equal([new PeriodChange(Day(10), Evening)], plan.ToBook);
+    }
+
+    [Fact]
+    public void A_period_booked_while_testing_is_never_taken_out_of_the_offered_periods()
+    {
+        SeedDate[] seed = [new(10, Periods: Evening)];
+        var current = new[] { new AgendaDay(Day(10), Morning) };   // all day, morning booked during a test
+
+        var plan = SeedAgenda.Plan(current, seed, Today);
+
+        Assert.Equal([new PeriodChange(Day(10), Morning | Evening)], plan.ToSetPeriods);   // the afternoon goes, the morning stays
+        Assert.Empty(plan.ToBook);
     }
 }

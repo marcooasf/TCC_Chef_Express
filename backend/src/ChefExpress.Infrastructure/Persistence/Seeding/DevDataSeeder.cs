@@ -77,7 +77,7 @@ internal sealed class DevDataSeeder(AppDbContext db, IPasswordHasher passwordHas
             if (photoChanged)
                 profile.SetPhotoUrl(seed.PhotoUrl);
 
-            var current = profile.AvailableDates.Select(d => new AgendaDay(d.Date, d.IsBooked, d.Periods));
+            var current = profile.AvailableDates.Select(d => new AgendaDay(d.Date, d.BookedPeriods, d.Periods));
             var plan = SeedAgenda.Plan(current, seed.Dates, today);
             if (plan.IsEmpty && !photoChanged)
                 continue;
@@ -98,17 +98,18 @@ internal sealed class DevDataSeeder(AppDbContext db, IPasswordHasher passwordHas
             db.AvailableDates.Remove(day);
         }
 
-        foreach (var date in plan.ToBook)
-            profile.AvailableDates.First(d => d.Date == date).Book();
-
+        // Periods first: a period can only be booked once the day offers it.
         foreach (var change in plan.ToSetPeriods)
             profile.AvailableDates.First(d => d.Date == change.Date).SetPeriods(change.Periods);
+
+        foreach (var change in plan.ToBook)
+            profile.AvailableDates.First(d => d.Date == change.Date).Book(change.Periods);
 
         foreach (var day in plan.ToAdd)
         {
             var added = profile.AddAvailableDate(day.Date, day.Periods);
-            if (day.Booked)
-                added.Book();
+            if (day.Booked != DayPeriods.None)
+                added.Book(day.Booked);
         }
     }
 

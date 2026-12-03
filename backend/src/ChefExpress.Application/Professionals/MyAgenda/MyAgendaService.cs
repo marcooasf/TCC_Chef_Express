@@ -35,11 +35,12 @@ internal sealed class MyAgendaService(
         if (profile is null)
             return ProfessionalErrors.NotFound;
 
-        // Answer 409 in Portuguese before reaching the Domain guard (which throws).
-        if (profile.FindAvailableDate(date) is { IsBooked: true })
-            return AgendaErrors.DateBooked;
-
         var periods = request.Periods!.Aggregate(DayPeriods.None, (all, period) => all | period);
+
+        // Booked periods must stay: answer 409 in Portuguese before reaching the Domain guard (which throws).
+        var removed = (profile.FindAvailableDate(date)?.BookedPeriods ?? DayPeriods.None) & ~periods;
+        if (removed != DayPeriods.None)
+            return AgendaErrors.PeriodBooked(removed);
 
         var day = profile.SetAvailableDate(date, periods);
         await unitOfWork.SaveChangesAsync(cancellationToken);
@@ -58,7 +59,7 @@ internal sealed class MyAgendaService(
         if (profile is null)
             return ProfessionalErrors.NotFound;
 
-        if (profile.FindAvailableDate(date) is { IsBooked: true })
+        if (profile.FindAvailableDate(date) is { HasBookings: true })
             return AgendaErrors.DateBooked;
 
         if (!profile.RemoveAvailableDate(date))

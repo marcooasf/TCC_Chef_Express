@@ -13,13 +13,17 @@ internal sealed class AvailableDateConfiguration : IEntityTypeConfiguration<Avai
         builder.HasKey(d => d.Id);
 
         builder.Property(d => d.Date).HasColumnType("date").IsRequired();
-        builder.Property(d => d.IsBooked).HasDefaultValue(false);
         // Flags (DayPeriods). Days created before periods existed count as free all day.
         builder.Property(d => d.Periods).HasDefaultValue(DayPeriods.All).HasSentinel(DayPeriods.None);
+        // Flags too: the periods already paid for (always inside Periods). 0 = nothing booked.
+        builder.Property(d => d.BookedPeriods);
+        builder.Ignore(d => d.FreePeriods);
+        builder.Ignore(d => d.HasBookings);
+        builder.Ignore(d => d.IsFullyBooked);
 
         // One row per professional per day
         builder.HasIndex(d => new { d.ProfessionalProfileId, d.Date }).IsUnique();
         // Search: "who is free on date X?"
-        builder.HasIndex(d => new { d.Date, d.IsBooked });
+        builder.HasIndex(d => d.Date);
     }
 }

@@ -99,13 +99,17 @@ public sealed class ProfessionalProfileTests
         Assert.Throws<ArgumentException>(() => NewProfile().SetAvailableDate(Day, DayPeriods.None));
 
     [Fact]
-    public void Booked_day_cannot_change()
+    public void Free_periods_of_a_day_with_a_booking_can_change_but_the_booked_one_stays()
     {
         var profile = NewProfile();
-        profile.SetAvailableDate(Day, DayPeriods.All).Book();
+        profile.SetAvailableDate(Day, DayPeriods.All).Book(DayPeriods.Morning);
 
-        Assert.Throws<InvalidOperationException>(() => profile.SetAvailableDate(Day, DayPeriods.Evening));
-        Assert.Equal(DayPeriods.All, profile.FindAvailableDate(Day)!.Periods);
+        profile.SetAvailableDate(Day, DayPeriods.Morning | DayPeriods.Evening);   // takes out the free afternoon
+
+        var day = profile.FindAvailableDate(Day)!;
+        Assert.Equal((DayPeriods.Morning | DayPeriods.Evening, DayPeriods.Evening), (day.Periods, day.FreePeriods));
+        Assert.Throws<InvalidOperationException>(() => profile.SetAvailableDate(Day, DayPeriods.Evening)); // takes out the booked morning
+        Assert.Equal(DayPeriods.Morning | DayPeriods.Evening, day.Periods);
     }
 
     [Fact]
@@ -123,10 +127,10 @@ public sealed class ProfessionalProfileTests
         Assert.False(NewProfile().RemoveAvailableDate(Day));
 
     [Fact]
-    public void Booked_day_cannot_be_removed()
+    public void Day_with_a_booked_period_cannot_be_removed()
     {
         var profile = NewProfile();
-        profile.SetAvailableDate(Day, DayPeriods.All).Book();
+        profile.SetAvailableDate(Day, DayPeriods.All).Book(DayPeriods.Evening);
 
         Assert.Throws<InvalidOperationException>(() => profile.RemoveAvailableDate(Day));
         Assert.Single(profile.AvailableDates);
