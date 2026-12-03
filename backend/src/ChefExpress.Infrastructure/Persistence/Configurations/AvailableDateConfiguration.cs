@@ -16,7 +16,9 @@ internal sealed class AvailableDateConfiguration : IEntityTypeConfiguration<Avai
         // Flags (DayPeriods). Days created before periods existed count as free all day.
         builder.Property(d => d.Periods).HasDefaultValue(DayPeriods.All).HasSentinel(DayPeriods.None);
         // Flags too: the periods already paid for (always inside Periods). 0 = nothing booked.
-        builder.Property(d => d.BookedPeriods);
+        // Concurrency token: when two clients pay for the same period at the same time, the second UPDATE matches no
+        // row (BookedPeriods changed), so the period is never sold twice (task 15).
+        builder.Property(d => d.BookedPeriods).IsConcurrencyToken();
         builder.Ignore(d => d.FreePeriods);
         builder.Ignore(d => d.HasBookings);
         builder.Ignore(d => d.IsFullyBooked);

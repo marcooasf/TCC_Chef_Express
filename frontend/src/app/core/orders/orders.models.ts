@@ -89,6 +89,8 @@ export interface Order {
   /** Oldest first: the last one is the current (or accepted) proposal. */
   proposals: Proposal[];
   actions: OrderAction[];
+  /** When the simulated payment was confirmed (task 15); null while not paid. */
+  paidAt: string | null;
   createdAt: string;
   updatedAt: string;
 }

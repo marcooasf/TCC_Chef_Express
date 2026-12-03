@@ -54,7 +54,7 @@ type CloseKind = 'Decline' | 'Cancel';
 
 /**
  * The order screen (task 14): details, proposal, conversation and the buttons the logged-in user can use now
- * (the API's "actions"). Each side sees only their own fee. Paying is task 15: its button is in place, turned off.
+ * (the API's "actions"). Each side sees only their own fee. Paying (simulated) is task 15.
  */
 @Component({
   selector: 'app-order-detail',
@@ -92,6 +92,8 @@ export class OrderDetail {
   protected readonly busy = signal(false);
   protected readonly actionError = signal('');
   protected readonly confirming = signal<CloseKind | null>(null);
+  /** The client opened the payment confirmation (task 15). */
+  protected readonly confirmingPayment = signal(false);
   protected readonly reason = new FormControl('', {
     nonNullable: true,
     validators: Validators.maxLength(REASON_MAX),
@@ -240,6 +242,11 @@ export class OrderDetail {
       () => this.proposalForm.reset(),
       (apiError) => applyServerErrors(this.proposalForm, apiError),
     );
+  }
+
+  /** Task 15: simulated payment. Books the order's period; a 409 means it is no longer free (or already paid). */
+  protected pay(): void {
+    this.run(this.api.pay(this.id()), () => this.confirmingPayment.set(false));
   }
 
   protected confirmClose(kind: CloseKind): void {

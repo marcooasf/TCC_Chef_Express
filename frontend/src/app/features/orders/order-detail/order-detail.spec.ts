@@ -42,6 +42,7 @@ function order(overrides: Partial<Order>): Order {
     professional: { id: 'p1', userId: CHEF_USER_ID, name: 'Ana Souza', photoUrl: null },
     proposals: [],
     actions: ['SendMessage', 'Cancel'],
+    paidAt: null,
     createdAt: '2026-12-03T12:00:00Z',
     updatedAt: '2026-12-03T12:00:00Z',
     ...overrides,
@@ -106,9 +107,47 @@ describe('Order detail', () => {
     await fixture.whenStable();
 
     expect(element.textContent).toContain('Aguardando pagamento');
-    // Task 15: the place of the pay button is ready, turned off.
-    expect(button('Pagar')!.disabled).toBe(true);
-    expect(element.textContent).toContain('O pagamento chega na próxima etapa.');
+
+    // Task 15: paying asks for a confirmation first, then books the period.
+    button('Pagar')!.click();
+    await fixture.whenStable();
+    expect(element.textContent).toContain('Pagamento simulado: nenhum valor é cobrado de verdade.');
+    http.expectNone({ method: 'POST', url: '/api/orders/o1/pay' });
+
+    button('Confirmar pagamento')!.click();
+    http.expectOne({ method: 'POST', url: '/api/orders/o1/pay' }).flush(
+      order({
+        status: 'Confirmed',
+        proposals: [{ ...proposalForClient, status: 'Accepted' }],
+        actions: ['SendMessage'],
+        paidAt: '2026-12-03T22:30:00Z',
+      }),
+    );
+    await fixture.whenStable();
+
+    expect(element.textContent).toContain('Pagamento confirmado');
+    expect(element.textContent).toContain('Noite de 10/12 está reservada.');
+    expect(button('Pagar')).toBeUndefined();
+  });
+
+  it('shows why a payment failed when the period was taken meanwhile', async () => {
+    const { fixture, http, element, button } = await setup(
+      order({ status: 'AwaitingPayment', actions: ['SendMessage', 'Pay', 'Cancel'] }),
+      CLIENT_ID,
+    );
+
+    button('Pagar')!.click();
+    await fixture.whenStable();
+    button('Confirmar pagamento')!.click();
+    http
+      .expectOne({ method: 'POST', url: '/api/orders/o1/pay' })
+      .flush(
+        { title: 'Outro cliente acabou de reservar esse período. Nada foi cobrado.', status: 409 },
+        { status: 409, statusText: 'Conflict' },
+      );
+    await fixture.whenStable();
+
+    expect(element.textContent).toContain('Outro cliente acabou de reservar esse período.');
   });
 
   it('lets the professional send a proposal with a live preview of what they receive', async () => {

@@ -32,6 +32,8 @@ public sealed class Order : Entity
     public OrderStatus Status { get; private set; }
     /// <summary>Why it was declined or cancelled (optional).</summary>
     public string? CloseReason { get; private set; }
+    /// <summary>When the simulated payment was confirmed (task 15); null while not paid.</summary>
+    public DateTime? PaidAt { get; private set; }
     public DateTime CreatedAt { get; private set; }
     /// <summary>Last change (status or new message).</summary>
     public DateTime UpdatedAt { get; private set; }
@@ -155,6 +157,7 @@ public sealed class Order : Entity
         if (day.ProfessionalProfileId != ProfessionalProfileId || day.Date != Date)
             throw new ArgumentException("This is not the day of the order.", nameof(day));
         day.Book(Period);
+        PaidAt = DateTime.UtcNow;
         SetStatus(OrderStatus.Confirmed);
     }
 

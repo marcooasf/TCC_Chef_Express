@@ -163,6 +163,17 @@
                 }
               }
             </p>
+            @if (order()!.paidAt; as paidAt) {
+              <p class="paid" role="status">
+                <mat-icon>verified</mat-icon>
+                <span>
+                  <strong>Pagamento confirmado</strong> em {{ paidAt | date: 'dd/MM, HH:mm' }}.
+                  {{ periodLabel(order()!) }} de {{ day() | date: 'dd/MM' }} está reservada{{
+                    isClient() ? '.' : ' para esse cliente.'
+                  }}
+                </span>
+              </p>
+            }
           } @else {
             <p class="muted">
               {{
@@ -272,12 +283,39 @@
               </button>
             }
             @if (can('Pay')) {
-              <!-- Task 15 (Gabriel): turn this button on and call the payment route. -->
-              <button mat-flat-button type="button" class="pay" disabled>
-                <mat-icon>payments</mat-icon>
-                Pagar {{ current()?.clientTotal | currency: 'BRL' }}
-              </button>
-              <p class="muted fine">O pagamento chega na próxima etapa.</p>
+              <!-- Task 15: simulated payment, confirmed in a second step. -->
+              @if (confirmingPayment()) {
+                <div class="confirm pay-confirm" role="group" aria-label="Confirmar pagamento">
+                  <p>
+                    <strong>Pagar {{ current()?.clientTotal | currency: 'BRL' }}?</strong>
+                    {{ periodLabel(order()!) }} de {{ day() | date: "EEEE, d 'de' MMMM" }} fica
+                    reservada para você.
+                  </p>
+                  <p class="muted fine">
+                    <mat-icon inline>info</mat-icon>
+                    Pagamento simulado: nenhum valor é cobrado de verdade.
+                  </p>
+                  <div class="actions">
+                    <button mat-flat-button type="button" [disabled]="busy()" (click)="pay()">
+                      <mat-icon>lock</mat-icon>
+                      Confirmar pagamento
+                    </button>
+                    <button mat-button type="button" (click)="confirmingPayment.set(false)">
+                      Voltar
+                    </button>
+                  </div>
+                </div>
+              } @else {
+                <button
+                  mat-flat-button
+                  type="button"
+                  class="pay"
+                  (click)="actionError.set(''); confirmingPayment.set(true)"
+                >
+                  <mat-icon>payments</mat-icon>
+                  Pagar {{ current()?.clientTotal | currency: 'BRL' }}
+                </button>
+              }
             }
           </div>
 

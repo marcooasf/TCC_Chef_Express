@@ -90,6 +90,7 @@ public sealed record OrderResponse(
     OrderProfessionalResponse Professional,
     IReadOnlyList<ProposalResponse> Proposals,
     IReadOnlyList<OrderAction> Actions,
+    DateTime? PaidAt,
     DateTime CreatedAt,
     DateTime UpdatedAt)
 {
@@ -105,7 +106,7 @@ public sealed record OrderResponse(
                 order.Professional.User.Name, order.Professional.PhotoUrl),
             [.. order.Proposals.OrderBy(p => p.SentAt).Select(p => ProposalResponse.From(p, forClient))],
             ActionsFor(order, forClient, today),
-            order.CreatedAt, order.UpdatedAt);
+            order.PaidAt, order.CreatedAt, order.UpdatedAt);
     }
 
     /// <summary>The order's rules (the Can... members) applied to the viewer's side.</summary>
