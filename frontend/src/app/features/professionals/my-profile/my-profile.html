@@ -1,0 +1,125 @@
+<div class="container page">
+  <header class="head">
+    <span class="eyebrow">Área do profissional</span>
+    <h1>Meu perfil e agenda</h1>
+    <p class="lead">O que você escreve aqui é o que os clientes veem na busca e no seu perfil.</p>
+  </header>
+
+  @if (loadError()) {
+    <div class="form-alert" role="alert">
+      <mat-icon>error</mat-icon>
+      <span>{{ loadError() }}</span>
+    </div>
+    <button mat-stroked-button type="button" class="retry" (click)="load()">Tentar de novo</button>
+  } @else if (profile(); as p) {
+    @if (!p.isComplete) {
+      <div class="form-alert info notice" role="status">
+        <mat-icon>visibility_off</mat-icon>
+        <span>
+          <strong>Seu perfil ainda não aparece na busca.</strong>
+          Falta preencher: {{ missing() }}.
+        </span>
+      </div>
+    } @else if (!p.hasLocation) {
+      <div class="form-alert info notice" role="status">
+        <mat-icon>location_off</mat-icon>
+        <span>
+          <strong>Não encontramos {{ p.city }}, {{ p.state }} no mapa.</strong>
+          Você aparece na busca por cidade e UF, mas não na busca "perto de mim". Confira se o nome
+          da cidade está certo.
+        </span>
+      </div>
+    } @else {
+      <p class="public-link">
+        <mat-icon>visibility</mat-icon>
+        Seu perfil está na busca.
+        <a [routerLink]="['/profissionais', p.id]">Ver como os clientes veem</a>
+      </p>
+    }
+
+    <form class="panel profile-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <h2>Sobre você</h2>
+
+      @if (error()) {
+        <div class="form-alert" role="alert">
+          <mat-icon>error</mat-icon>
+          <span>{{ error() }}</span>
+        </div>
+      }
+
+      <mat-form-field appearance="outline" class="full">
+        <mat-label>Descrição</mat-label>
+        <textarea
+          matInput
+          formControlName="description"
+          rows="5"
+          [maxlength]="descriptionMax"
+          placeholder="Conte sua experiência, o tipo de evento que atende e o que inclui no serviço."
+        ></textarea>
+        <mat-hint align="end" class="numeric"
+          >{{ form.controls.description.value.length }} / {{ descriptionMax }}</mat-hint
+        >
+        <mat-error>{{ message(form.controls.description, descriptionMessages) }}</mat-error>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="price">
+        <mat-label>Valor da hora</mat-label>
+        <span matTextPrefix>R$&nbsp;</span>
+        <input matInput appMoneyInput formControlName="basePrice" placeholder="0,00" />
+        <mat-error>{{ message(form.controls.basePrice, priceMessages) }}</mat-error>
+      </mat-form-field>
+
+      <div class="address">
+        <mat-form-field appearance="outline">
+          <mat-label>Cidade</mat-label>
+          <input matInput formControlName="city" autocomplete="address-level2" />
+          <mat-error>{{ message(form.controls.city, cityMessages) }}</mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>UF</mat-label>
+          <mat-select formControlName="state">
+            @for (state of states; track state.code) {
+              <mat-option [value]="state.code">{{ state.code }} · {{ state.name }}</mat-option>
+            }
+          </mat-select>
+          <mat-error>{{ message(form.controls.state, stateMessages) }}</mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Bairro (opcional)</mat-label>
+          <input matInput formControlName="neighborhood" autocomplete="address-level3" />
+          <mat-error>{{ message(form.controls.neighborhood, neighborhoodMessages) }}</mat-error>
+        </mat-form-field>
+      </div>
+
+      <fieldset class="skills">
+        <legend>Especialidades</legend>
+        <mat-chip-listbox multiple formControlName="skillIds" aria-label="Especialidades">
+          @for (skill of skills(); track skill.id) {
+            <mat-chip-option [value]="skill.id">{{ skill.name }}</mat-chip-option>
+          }
+        </mat-chip-listbox>
+        @if (form.controls.skillIds.touched && form.controls.skillIds.invalid) {
+          <p class="field-error" role="alert">
+            {{ message(form.controls.skillIds, skillMessages) }}
+          </p>
+        }
+      </fieldset>
+
+      <div class="actions">
+        @if (saved() && form.pristine) {
+          <span class="saved" role="status"><mat-icon>check_circle</mat-icon> Perfil salvo.</span>
+        }
+        <button mat-flat-button type="submit" [disabled]="saving()">
+          @if (saving()) {
+            <mat-spinner diameter="18" class="spinner" />
+          }
+          Salvar perfil
+        </button>
+      </div>
+    </form>
+  } @else {
+    <div class="skeleton" aria-busy="true"></div>
+  }
+</div>

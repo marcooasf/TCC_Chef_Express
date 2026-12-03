@@ -1,0 +1,146 @@
+.page {
+  display: grid;
+  gap: var(--space-5);
+  max-width: 880px;
+  padding-block: var(--space-7) var(--space-9);
+}
+
+.head {
+  display: grid;
+  gap: var(--space-2);
+
+  h1 {
+    font-size: clamp(1.875rem, 1.5rem + 1.5vw, 2.5rem);
+  }
+}
+
+.retry {
+  justify-self: start;
+}
+
+.public-link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+
+  mat-icon {
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+  }
+  a {
+    font-weight: 600;
+  }
+}
+
+.profile-form {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-6);
+
+  h2 {
+    margin-bottom: var(--space-3);
+  }
+  .form-alert {
+    margin-bottom: var(--space-3);
+  }
+}
+
+.price {
+  max-width: 240px;
+}
+
+.address {
+  display: grid;
+  grid-template-columns: 2fr 1fr 2fr;
+  gap: var(--space-3);
+}
+
+.skills {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    margin-bottom: var(--space-2);
+    font: var(--mat-sys-title-small);
+  }
+}
+
+// Same look as mat-error, for the chips (which are not inside a mat-form-field).
+.field-error {
+  margin: 0;
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-error);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}
+
+.saved {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+
+  mat-icon {
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+  }
+}
+
+.spinner {
+  display: inline-block;
+  margin-right: var(--space-2);
+  vertical-align: middle;
+}
+
+.skeleton {
+  height: 520px;
+  border: 2px dashed color-mix(in srgb, var(--ink) 25%, transparent);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(
+    100deg,
+    var(--mat-sys-surface-container-low) 40%,
+    var(--mat-sys-surface-container) 50%,
+    var(--mat-sys-surface-container-low) 60%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.2s linear infinite;
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (max-width: 720px) {
+  .page {
+    padding-block: var(--space-5) var(--space-8);
+  }
+  .profile-form {
+    padding: var(--space-5);
+  }
+  .address {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .price {
+    max-width: none;
+  }
+}

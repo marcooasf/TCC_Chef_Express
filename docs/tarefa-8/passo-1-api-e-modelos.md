@@ -218,9 +218,9 @@ describe('MyProfileApi', () => {
 
 Os dois GET (`get` e `agenda`) não ganham teste só deles: eles vão ser testados junto com as telas, nos passos 2 e 3, que é onde dá pra ver se o que volta da API aparece certo.
 
-## Pra você decidir neste passo
+## Decisões deste passo
 
-1. O rascunho da tela (uma página com o perfil em cima e a agenda embaixo) está bom? A alternativa seria duas abas ("Perfil" e "Agenda"). Sugiro a página única, porque o aviso de "perfil incompleto" e a agenda vazia estão ligados: o perfil só aparece na busca com os dois preenchidos.
-2. A agenda salvar dia por dia, sem um "salvar tudo" no fim, está bom?
+- Página única, com o perfil em cima e a agenda embaixo.
+- A agenda salva dia por dia, sem um "salvar tudo" no fim.
 
-Com o ok, eu implemento este passo, rodo as verificações e mando o passo 2.
+Implementado no commit 61d95f1: 3 testes novos, 39 testes passando no frontend.
