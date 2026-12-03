@@ -266,6 +266,14 @@ Nada de geocodificação em massa: só chamamos ao salvar um perfil, nunca duran
 | GET    | `/api/professionals/me/available-dates` | Agenda: dias livres de hoje em diante  |
 | PUT    | `/api/professionals/me/available-dates/{date}` | Agenda: coloca o dia ou troca os períodos |
 | DELETE | `/api/professionals/me/available-dates/{date}` | Agenda: tira o dia                |
+| POST   | `/api/orders` | Pedidos: o cliente cria um pedido num período livre |
+| GET    | `/api/orders` | Pedidos: os meus (como cliente ou como profissional) |
+| GET    | `/api/orders/{id}` | Pedidos: abre um pedido, com as propostas e as ações permitidas |
+| GET/POST | `/api/orders/{id}/messages` | Pedidos: conversa |
+| POST   | `/api/orders/{id}/proposals` | Pedidos: o profissional envia a proposta |
+| POST   | `/api/orders/{id}/proposal/accept` e `/proposal/reject` | Pedidos: o cliente responde a proposta |
+| POST   | `/api/orders/{id}/decline` e `/cancel` | Pedidos: o profissional recusa; o cliente cancela |
+| GET    | `/api/orders/service-fee` | Pedidos: a taxa do meu lado, pra prévia na tela |
 
 ### Busca de profissionais (tarefa 9)
 
@@ -308,6 +316,28 @@ Rotas só para Profissional logado (sem token: 401; Cliente: 403). O usuário ve
 - A tela que usa essas rotas é a `/meu-perfil` do Angular (tarefa 8): formulário do perfil e calendário da agenda.
 - O passo a passo de cada tarefa, com o código comentado, está em `docs/tarefa-6`, `docs/tarefa-7` e `docs/tarefa-8`.
 
+### Pedidos, conversa e proposta (tarefas 13 e 14)
+
+Rotas em `api/orders`, para usuário logado. O usuário vem do token; **pedido de outra pessoa responde 404**.
+
+- `POST /api/orders` (só Cliente): `{ professionalId, date, period, serviceType, serviceMode, guestCount, description }`.
+  O período tem que estar livre na agenda do chef (reserva por período), o perfil tem que estar completo e o mesmo cliente
+  não pode ter dois pedidos abertos pro mesmo chef, dia e período. Tipos: `WeeklyMeals` (marmitas) ou `Event` (festa);
+  modalidades: `CookOnly` (só cozinha) ou `FullService` (leva ingredientes e utensílios).
+- O pedido aberto traz **`actions`**: o que quem está logado pode fazer agora (`SendMessage`, `SendProposal`, `Decline`,
+  `AcceptProposal`, `RejectProposal`, `Cancel`, `Pay`, `MarkDelivered`, `Complete`). A tela só mostra esses botões.
+  `Pay` (tarefa 15) e `MarkDelivered`/`Complete` (tarefa 16) já aparecem quando o pedido permite.
+- **Cada lado vê só a própria taxa:** o cliente recebe `clientFee` e `clientTotal`; o profissional, `professionalFee` e
+  `professionalNet`. Os números do outro lado vêm `null`.
+- **Taxa:** `ServiceFee` no `appsettings.json` (`ClientPercent`, `ClientMinimum`, `ProfessionalPercent`,
+  `ProfessionalMinimum`; percentual como fração, 0,05 = 5%). A regra fica em `ServiceFeeRule` (Domain); número inválido
+  impede a API de subir. O valor do serviço tem que ser maior que a taxa mínima do profissional.
+- Erros (campo `code`): `Validation` (400 por campo), `Order.NotFound` (404), `Order.ClientsOnly`, `Order.ClientOnly`,
+  `Order.ProfessionalOnly` (403), `Order.PeriodNotFree`, `Order.Duplicate`, `Order.Expired`, `Order.Closed`,
+  `Order.InvalidStatus` (409).
+- Telas: `/pedidos/novo` (a partir do perfil público), `/pedidos` (abas Em andamento e Encerrados) e `/pedidos/:id`
+  (dados, conversa que atualiza a cada 15 s, proposta e botões). Passo a passo em `docs/tarefa-13-14`.
+
 Exemplos prontos em `backend/src/ChefExpress.Api/ChefExpress.Api.http`.
 
 **CORS:** liberado para `http://localhost:4200` (configurável em `Cors:AllowedOrigins`).
@@ -339,8 +369,8 @@ geolocalização, que é a base da busca.
 | 10 | Tela de busca de profissionais (Angular)          | 3h    | Gabriel     | ✅     |
 | 11 | Tela do perfil público do profissional (Angular)  | 2h    | Gabriel     | ✅     |
 | 12 | Tabelas de pedidos e mensagens (C# + MariaDB)     | 2h    | Marco       | ✅     |
-| 13 | Rotas de conversa e proposta, com a taxa (C#)     | 3h    | Marco       | ⏳     |
-| 14 | Tela de negociação / chat do pedido (Angular)     | 3h    | Marco       | ⏳     |
+| 13 | Rotas de conversa e proposta, com a taxa (C#)     | 3h    | Marco       | ✅     |
+| 14 | Tela de negociação / chat do pedido (Angular)     | 3h    | Marco       | ✅     |
 | 15 | Pagamento simulado e reserva da data (C# + Angular) | 2h  | Gabriel     | ⏳     |
 | 16 | Rota de conclusão e avaliação (C#)                | 2h    | Gabriel     | ⏳     |
 | 17 | Tela de avaliação e nota média (Angular)          | 2h    | Gabriel     | ⏳     |
@@ -392,7 +422,8 @@ A taxa é **dividida entre cliente e profissional**, e cada lado paga `máximo(m
 - o **cliente** paga a sua parte **por cima** do valor do serviço;
 - o **profissional** tem a sua parte **descontada** do que recebe;
 - a taxa depende do **valor do pedido**, não do tipo de evento (por tipo seria fácil de burlar e criaria "saltos" de preço);
-- os 4 números (percentual e mínimo de cada lado) ficam na **configuração**, sem mudar código;
+- os 4 números (percentual e mínimo de cada lado) ficam na **configuração**, sem mudar código (seção `ServiceFee` do
+  `appsettings.json`; hoje com os valores do exemplo abaixo);
 - ao enviar a proposta (tarefa 13), os valores calculados e a regra usada ficam **salvos na proposta**, para que mudar a taxa depois não altere propostas já enviadas.
 
 Exemplo com valores ilustrativos (cliente 5%, mín. R$ 10; profissional 5%, mín. R$ 5):

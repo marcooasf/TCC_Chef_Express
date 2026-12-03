@@ -2,6 +2,7 @@ using ChefExpress.Application.Abstractions.Authentication;
 using ChefExpress.Application.Abstractions.Persistence;
 using ChefExpress.Infrastructure.Authentication;
 using ChefExpress.Infrastructure.Geocoding;
+using ChefExpress.Infrastructure.Orders;
 using ChefExpress.Infrastructure.Persistence;
 using ChefExpress.Infrastructure.Persistence.Repositories;
 using ChefExpress.Infrastructure.Persistence.Seeding;
@@ -46,6 +47,10 @@ public static class DependencyInjection
         services.AddSingleton<IPasswordHasher, PasswordHasher>();
 
         services.AddGeocoding(configuration);
+
+        // Service fee (tasks 13 and 15): the rule is built once, and an invalid configuration stops the start.
+        services.AddSingleton(services.AddSettings<ServiceFeeOptions>(configuration, ServiceFeeOptions.SectionName).ToRule());
+        services.AddScoped<IOrderRepository, OrderRepository>();
 
         services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database", tags: ["ready"]);
 

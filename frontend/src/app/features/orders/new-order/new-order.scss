@@ -1,0 +1,137 @@
+.page {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 880px;
+  padding-block: var(--space-7) var(--space-9);
+}
+
+h1 {
+  font-size: clamp(1.875rem, 1.5rem + 1.5vw, 2.5rem);
+}
+
+.chef {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-5);
+
+  > div {
+    display: grid;
+  }
+  .name {
+    font: var(--mat-sys-title-medium);
+  }
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border: var(--ink-border);
+  border-radius: 50%;
+  background: var(--mat-sys-primary-container);
+  color: var(--mat-sys-on-primary-container);
+  font-family: var(--font-display);
+}
+
+.day {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 0 auto;
+  font: var(--mat-sys-title-small);
+}
+
+.first-upper::first-letter {
+  text-transform: uppercase;
+}
+
+.order-form {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-6);
+}
+
+fieldset {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    margin-bottom: var(--space-2);
+    font: var(--mat-sys-title-small);
+  }
+}
+
+mat-button-toggle-group {
+  flex-wrap: wrap;
+}
+
+.option {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-block: var(--space-2);
+  line-height: 1.2;
+  text-align: left;
+
+  > span {
+    display: grid;
+  }
+  small {
+    font: var(--mat-sys-body-small);
+    color: var(--mat-sys-on-surface-variant);
+  }
+}
+
+.guests {
+  max-width: 220px;
+}
+
+.field-error {
+  margin: 0;
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-error);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-4);
+
+  p {
+    margin: 0;
+  }
+}
+
+.spinner {
+  display: inline-block;
+  margin-right: var(--space-2);
+  vertical-align: middle;
+}
+
+.skeleton {
+  height: 420px;
+  border: 2px dashed color-mix(in srgb, var(--ink) 25%, transparent);
+  border-radius: var(--radius-lg);
+  background: var(--mat-sys-surface-container-low);
+}
+
+@media (max-width: 720px) {
+  .page {
+    padding-block: var(--space-5) var(--space-8);
+  }
+  .order-form {
+    padding: var(--space-5);
+  }
+  .day {
+    margin-left: 0;
+  }
+}

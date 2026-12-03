@@ -1,14 +1,8 @@
 import { Routes } from '@angular/router';
 import { authGuard, guestGuard, roleGuard } from './core/auth/auth.guards';
 import { APP_NAME, APP_TAGLINE } from './core/config/brand';
-import { PlaceholderData } from './shared/placeholder-page/placeholder-page';
 
 const title = (page: string) => `${page} · ${APP_NAME}`;
-const placeholder = (data: PlaceholderData) => ({
-  loadComponent: () =>
-    import('./shared/placeholder-page/placeholder-page').then((m) => m.PlaceholderPage),
-  data,
-});
 
 export const routes: Routes = [
   {
@@ -54,24 +48,20 @@ export const routes: Routes = [
     path: 'pedidos/novo',
     title: title('Novo pedido'),
     canActivate: [authGuard, roleGuard('Client')],
-    ...placeholder({
-      icon: 'edit_note',
-      heading: 'Novo pedido',
-      description:
-        'Mensagem inicial para o profissional na data escolhida. O pedido abre a conversa e a proposta de valor.',
-      tasks: 'Tarefas 12 a 14',
-    }),
+    loadComponent: () => import('./features/orders/new-order/new-order').then((m) => m.NewOrder),
+  },
+  {
+    path: 'pedidos/:id',
+    title: title('Pedido'),
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/orders/order-detail/order-detail').then((m) => m.OrderDetail),
   },
   {
     path: 'pedidos',
     title: title('Meus pedidos'),
     canActivate: [authGuard],
-    ...placeholder({
-      icon: 'forum',
-      heading: 'Meus pedidos',
-      description: 'Conversas de cada pedido, propostas de valor, pagamento simulado e avaliação.',
-      tasks: 'Tarefas 12 a 17',
-    }),
+    loadComponent: () => import('./features/orders/my-orders/my-orders').then((m) => m.MyOrders),
   },
   {
     path: '**',
