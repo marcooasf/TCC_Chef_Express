@@ -77,3 +77,33 @@ Content-Type: application/json
   "neighborhood": "Centro",
   "skillIds": [2, 4]
 }
+
+### Agenda: login da chef de teste (senha no README)
+# @name loginChef
+POST {{api}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "chef@chefexpress.dev",
+  "password": "Senha123"
+}
+
+### Agenda: listar (de hoje em diante, reservados marcados com isBooked)
+GET {{api}}/api/professionals/me/available-dates
+Authorization: Bearer {{loginChef.response.body.accessToken}}
+
+# Dia usado nos exemplos abaixo: tem que ser de hoje até 6 meses pra frente (troque quando passar).
+@agendaDay = 2027-01-10
+
+### Agenda: colocar o dia ou trocar os períodos dele
+PUT {{api}}/api/professionals/me/available-dates/{{agendaDay}}
+Authorization: Bearer {{loginChef.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "periods": ["Morning", "Evening"]
+}
+
+### Agenda: tirar o dia da agenda
+DELETE {{api}}/api/professionals/me/available-dates/{{agendaDay}}
+Authorization: Bearer {{loginChef.response.body.accessToken}}
