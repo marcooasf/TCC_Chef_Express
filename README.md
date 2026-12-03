@@ -162,7 +162,7 @@ Por que assim:
 
 ---
 
-## Banco de dados (migrations `InitialCreate`, `AddProfileLocation`, `AddUserAuthentication` e `UseClientGeneratedIds`)
+## Banco de dados (migrations `InitialCreate`, `AddProfileLocation`, `AddUserAuthentication`, `UseClientGeneratedIds` e `AddOrders`)
 
 | Tabela                  | Conteúdo                                                                 |
 |-------------------------|--------------------------------------------------------------------------|
@@ -171,8 +171,16 @@ Por que assim:
 | `skills`                | Habilidades gastronômicas (lista inicial já inserida pela migration)     |
 | `professional_skills`   | N:N entre profissionais e habilidades                                    |
 | `available_dates`       | Agenda: um registro por dia livre, com `IsBooked` para o bloqueio após pagamento |
+| `orders`                | Pedido: cliente, profissional, dia e período, tipo de serviço, modalidade, número de pessoas, descrição e status |
+| `order_messages`        | Conversa do pedido: autor, texto e data/hora |
+| `order_proposals`       | Propostas do profissional (várias por pedido): horas, ingredientes, valor, taxas e a regra usada no cálculo |
 
 A migration `AddProfileLocation` adiciona `Latitude`/`Longitude` (opcionais, com índice) em `professional_profiles`.
+
+A migration `AddOrders` (tarefa 12) cria as tabelas de pedidos. Os **status do pedido**, quem muda cada um e quando,
+estão em [`docs/tarefa-12/passo-1-status-e-tabelas.md`](docs/tarefa-12/passo-1-status-e-tabelas.md): é a referência
+para as tarefas 13, 15 e 16. As regras ficam nos métodos da classe `Order` (Domain), com uma versão `Can...` de cada
+uma para os services responderem com erro em português antes de mudar o status.
 
 Os índices para a busca com filtros (tarefa 9) — cidade/UF, preço e data — já estão criados.
 
@@ -319,7 +327,7 @@ geolocalização, que é a base da busca.
 | 9  | Busca com filtros combinados (C# + MariaDB)       | 3h    | Gabriel     | ✅     |
 | 10 | Tela de busca de profissionais (Angular)          | 3h    | Gabriel     | ✅     |
 | 11 | Tela do perfil público do profissional (Angular)  | 2h    | Gabriel     | ✅     |
-| 12 | Tabelas de pedidos e mensagens (C# + MariaDB)     | 2h    | Marco       | ⏳     |
+| 12 | Tabelas de pedidos e mensagens (C# + MariaDB)     | 2h    | Marco       | ✅     |
 | 13 | Rotas de conversa e proposta, com a taxa (C#)     | 3h    | Marco       | ⏳     |
 | 14 | Tela de negociação / chat do pedido (Angular)     | 3h    | Marco       | ⏳     |
 | 15 | Pagamento simulado e reserva da data (C# + Angular) | 2h  | Gabriel     | ⏳     |

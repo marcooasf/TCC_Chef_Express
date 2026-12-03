@@ -1,3 +1,5 @@
+using ChefExpress.Domain.Orders;
+using ChefExpress.Domain.Professionals;
 using ChefExpress.Domain.Users;
 using ChefExpress.Infrastructure.Persistence;
 using ChefExpress.Infrastructure.Persistence.Conversions;
@@ -43,5 +45,59 @@ public sealed class PersistenceConventionsTests
 
         var local = new DateTime(2026, 11, 29, 19, 3, 0, DateTimeKind.Local);
         Assert.Equal(local.ToUniversalTime(), (DateTime)converter.ConvertToProvider(local)!);
+    }
+
+    private static Order NewOrder()
+    {
+        var today = new DateOnly(2026, 12, 3);
+        var client = User.Create("Carla", "carla@example.com", "hash", UserRole.Client);
+        var chef = User.Create("Ana", "ana@example.com", "hash", UserRole.Professional).ProfessionalProfile!;
+        chef.SetAvailableDate(today.AddDays(7), DayPeriods.All);
+        return Order.Create(client, chef, today.AddDays(7), DayPeriods.Evening, ServiceType.Event,
+            ServiceMode.CookOnly, 12, "Jantar", today);
+    }
+
+    [Fact]
+    public void Message_and_proposal_added_to_a_saved_order_are_inserted()
+    {
+        using var db = CreateContext();
+        var order = NewOrder();
+        db.Attach(order); // as if loaded from the database
+
+        var message = order.AddMessage(order.ClientId, "Olá!");
+        var proposal = order.SendProposal(4m, "Ingredientes", 150m, new ProposalFees(10m, 7.5m, 0.05m, 10m, 0.05m, 5m),
+            new DateOnly(2026, 12, 3));
+        db.ChangeTracker.DetectChanges();
+
+        Assert.Equal(EntityState.Added, db.Entry(message).State);
+        Assert.Equal(EntityState.Added, db.Entry(proposal).State);
+        Assert.Equal(EntityState.Modified, db.Entry(order).State); // status and UpdatedAt
+    }
+
+    [Fact]
+    public void Order_enums_are_stored_as_text_and_money_with_two_decimals()
+    {
+        using var db = CreateContext();
+        var order = db.Model.FindEntityType(typeof(Order))!;
+        var proposal = db.Model.FindEntityType(typeof(OrderProposal))!;
+
+        foreach (var name in new[] { nameof(Order.Status), nameof(Order.Period), nameof(Order.ServiceType), nameof(Order.ServiceMode) })
+            Assert.Equal(typeof(string), order.FindProperty(name)!.GetProviderClrType());
+        Assert.Equal(typeof(string), proposal.FindProperty(nameof(OrderProposal.Status))!.GetProviderClrType());
+
+        Assert.Equal((10, 2), Precision(proposal, nameof(OrderProposal.ServicePrice)));
+        Assert.Equal((10, 2), Precision(proposal, nameof(OrderProposal.ClientFee)));
+        Assert.Equal((4, 1), Precision(proposal, nameof(OrderProposal.Hours)));
+        Assert.Equal((5, 4), Precision(proposal, nameof(OrderProposal.ClientFeePercent)));
+
+        Assert.Null(order.FindNavigation(nameof(Order.CurrentProposal)));
+        Assert.Null(proposal.FindProperty(nameof(OrderProposal.ClientTotal)));
+        Assert.Null(proposal.FindProperty(nameof(OrderProposal.ProfessionalNet)));
+    }
+
+    private static (int?, int?) Precision(Microsoft.EntityFrameworkCore.Metadata.IEntityType type, string property)
+    {
+        var p = type.FindProperty(property)!;
+        return (p.GetPrecision(), p.GetScale());
     }
 }
