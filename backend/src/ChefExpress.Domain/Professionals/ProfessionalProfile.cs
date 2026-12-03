@@ -179,5 +179,42 @@ public sealed class ProfessionalProfile : Entity
         return available;
     }
 
+    /// <summary>
+    /// Puts the day in the agenda with these periods, or changes the periods if the day is already there.
+    /// A booked day cannot change.
+    /// </summary>
+    public AvailableDate SetAvailableDate(DateOnly date, DayPeriods periods)
+    {
+        var existing = FindAvailableDate(date);
+        if (existing is null)
+            return AddAvailableDate(date, periods);
+
+        if (existing.IsBooked)
+            throw new InvalidOperationException($"Date {date} is booked and cannot change.");
+
+        existing.SetPeriods(periods);
+        Touch();
+        return existing;
+    }
+
+    /// <summary>Removes a free day. Returns false if the day was not in the agenda. A booked day cannot be removed.</summary>
+    public bool RemoveAvailableDate(DateOnly date)
+    {
+        var existing = FindAvailableDate(date);
+        if (existing is null)
+            return false;
+
+        if (existing.IsBooked)
+            throw new InvalidOperationException($"Date {date} is booked and cannot be removed.");
+
+        AvailableDates.Remove(existing);
+        Touch();
+        return true;
+    }
+
+    /// <summary>The day in the agenda, or null.</summary>
+    public AvailableDate? FindAvailableDate(DateOnly date) =>
+        AvailableDates.FirstOrDefault(d => d.Date == date);
+
     private void Touch() => UpdatedAt = DateTime.UtcNow;
 }
