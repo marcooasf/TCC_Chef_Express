@@ -1,5 +1,6 @@
 using ChefExpress.Application.Abstractions.Persistence;
 using ChefExpress.Domain.Common;
+using ChefExpress.Domain.Orders;
 using ChefExpress.Domain.Professionals;
 using ChefExpress.Domain.Users;
 using ChefExpress.Infrastructure.Persistence.Conversions;
@@ -14,6 +15,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<ProfessionalProfile> ProfessionalProfiles => Set<ProfessionalProfile>();
     public DbSet<Skill> Skills => Set<Skill>();
     public DbSet<AvailableDate> AvailableDates => Set<AvailableDate>();
+    public DbSet<Order> Orders => Set<Order>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
