@@ -28,7 +28,8 @@
         />
         <p class="legend">
           <span class="dot free" aria-hidden="true"></span> Livre
-          <span class="dot booked" aria-hidden="true"></span> Reservado
+          <span class="dot free partly" aria-hidden="true"></span> Livre, com período reservado
+          <span class="dot booked" aria-hidden="true"></span> Todo reservado
         </p>
       </div>
 
@@ -36,13 +37,18 @@
         @if (selected(); as date) {
           <h3>{{ date | date: "EEEE, d 'de' MMMM" }}</h3>
 
-          @if (selectedDay()?.isBooked) {
+          @if (selectedBooked().length > 0) {
             <p class="booked-note">
               <mat-icon>lock</mat-icon>
-              <span
-                ><strong>Dia reservado.</strong> Esse dia já tem um pedido pago e não pode ser
-                alterado.</span
-              >
+              <span>
+                @if (selectedFullyBooked()) {
+                  <strong>Todos os períodos estão reservados.</strong> Você ainda pode oferecer
+                  outro período nesse dia.
+                } @else {
+                  <strong>Esse dia tem período reservado.</strong> Você pode mudar só os períodos
+                  livres.
+                }
+              </span>
             </p>
           } @else {
             <p class="muted state">
@@ -50,46 +56,46 @@
                 selectedDay() ? 'Livre na agenda' : 'Fora da agenda. Escolha os períodos livres.'
               }}
             </p>
-
-            <mat-button-toggle-group
-              multiple
-              class="periods"
-              [value]="chosen()"
-              (change)="chosen.set($event.value)"
-              aria-label="Períodos livres no dia"
-            >
-              @for (period of periods; track period.value) {
-                <mat-button-toggle [value]="period.value">
-                  <span class="period">
-                    <mat-icon>{{ period.icon }}</mat-icon>
-                    <span>
-                      <strong>{{ period.label }}</strong>
-                      <small>{{ period.hours }}</small>
-                    </span>
-                  </span>
-                </mat-button-toggle>
-              }
-            </mat-button-toggle-group>
-
-            <div class="actions">
-              <button
-                mat-flat-button
-                type="button"
-                [disabled]="busy() || !canSave()"
-                (click)="save()"
-              >
-                @if (busy()) {
-                  <mat-spinner diameter="18" class="spinner" />
-                }
-                Salvar dia
-              </button>
-              @if (selectedDay()) {
-                <button mat-stroked-button type="button" [disabled]="busy()" (click)="remove()">
-                  Tirar da agenda
-                </button>
-              }
-            </div>
           }
+
+          <mat-button-toggle-group
+            multiple
+            class="periods"
+            [value]="chosen()"
+            (change)="chosen.set($event.value)"
+            aria-label="Períodos livres no dia"
+          >
+            @for (period of periods; track period.value) {
+              <mat-button-toggle [value]="period.value" [disabled]="isBooked(period.value)">
+                <span class="period" [class.booked]="isBooked(period.value)">
+                  <mat-icon>{{ isBooked(period.value) ? 'lock' : period.icon }}</mat-icon>
+                  <span>
+                    <strong>{{ period.label }}</strong>
+                    <small>{{ isBooked(period.value) ? 'Reservado' : period.hours }}</small>
+                  </span>
+                </span>
+              </mat-button-toggle>
+            }
+          </mat-button-toggle-group>
+
+          <div class="actions">
+            <button
+              mat-flat-button
+              type="button"
+              [disabled]="busy() || !canSave()"
+              (click)="save()"
+            >
+              @if (busy()) {
+                <mat-spinner diameter="18" class="spinner" />
+              }
+              Salvar dia
+            </button>
+            @if (selectedDay() && selectedBooked().length === 0) {
+              <button mat-stroked-button type="button" [disabled]="busy()" (click)="remove()">
+                Tirar da agenda
+              </button>
+            }
+          </div>
 
           @if (error()) {
             <div class="form-alert" role="alert">

@@ -55,15 +55,33 @@ public sealed class DomainModelTests
     }
 
     [Fact]
-    public void Booking_a_date_twice_fails()
+    public void Booking_a_period_keeps_the_rest_of_the_day_free()
     {
         var profile = ProfessionalProfile.CreateFor(User.Create("João", "joao@example.com", Hash, UserRole.Professional));
         var date = profile.AddAvailableDate(new DateOnly(2026, 12, 20));
 
-        date.Book();
+        date.Book(DayPeriods.Morning);
 
-        Assert.True(date.IsBooked);
-        Assert.Throws<InvalidOperationException>(date.Book);
+        Assert.Equal(DayPeriods.Morning, date.BookedPeriods);
+        Assert.Equal(DayPeriods.Afternoon | DayPeriods.Evening, date.FreePeriods);
+        Assert.True(date.HasBookings);
+        Assert.False(date.IsFullyBooked);
+
+        date.Book(DayPeriods.Afternoon | DayPeriods.Evening);
+        Assert.True(date.IsFullyBooked);
+    }
+
+    [Fact]
+    public void Booking_a_period_twice_or_one_not_offered_fails()
+    {
+        var profile = ProfessionalProfile.CreateFor(User.Create("João", "joao@example.com", Hash, UserRole.Professional));
+        var date = profile.AddAvailableDate(new DateOnly(2026, 12, 20), DayPeriods.Morning | DayPeriods.Evening);
+        date.Book(DayPeriods.Morning);
+
+        Assert.Throws<InvalidOperationException>(() => date.Book(DayPeriods.Morning));     // already booked
+        Assert.Throws<InvalidOperationException>(() => date.Book(DayPeriods.Afternoon));   // not offered
+        Assert.Throws<ArgumentException>(() => date.Book(DayPeriods.None));
+        Assert.Equal(DayPeriods.Morning, date.BookedPeriods);
     }
 
     [Fact]

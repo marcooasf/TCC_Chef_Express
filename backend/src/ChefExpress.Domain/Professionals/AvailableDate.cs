@@ -3,15 +3,28 @@ using ChefExpress.Domain.Common;
 namespace ChefExpress.Domain.Professionals;
 
 /// <summary>
-/// A day on which the professional is free, with the <see cref="Periods"/> of that day they can work
-/// (no exact times, see "Risco 2" in the planning doc). <see cref="IsBooked"/> becomes true once a simulated payment confirms an order for that day.
+/// A day on which the professional works, with the <see cref="Periods"/> they offer
+/// (no exact times, see "Risco 2" in the planning doc). A simulated payment books one period of the day
+/// (<see cref="BookedPeriods"/>); the other periods stay free for other orders.
+/// <see cref="BookedPeriods"/> is always part of <see cref="Periods"/>.
 /// </summary>
 public sealed class AvailableDate : Entity
 {
     public Guid ProfessionalProfileId { get; private set; }
     public DateOnly Date { get; private set; }
-    public bool IsBooked { get; private set; }
+
+    /// <summary>Periods the professional offers on this day, booked ones included.</summary>
     public DayPeriods Periods { get; private set; } = DayPeriods.All;
+
+    /// <summary>Periods already paid for (always inside <see cref="Periods"/>).</summary>
+    public DayPeriods BookedPeriods { get; private set; }
+
+    /// <summary>Periods still free: offered and not booked.</summary>
+    public DayPeriods FreePeriods => Periods & ~BookedPeriods;
+
+    public bool HasBookings => BookedPeriods != DayPeriods.None;
+
+    public bool IsFullyBooked => FreePeriods == DayPeriods.None;
 
     private AvailableDate() { } // EF Core
 
@@ -22,17 +35,23 @@ public sealed class AvailableDate : Entity
         SetPeriods(periods);
     }
 
+    /// <summary>Changes the offered periods. Booked periods cannot be taken out.</summary>
     public void SetPeriods(DayPeriods periods)
     {
         if (!periods.IsValid())
             throw new ArgumentException($"'{periods}' is not a valid set of periods.", nameof(periods));
+        if ((BookedPeriods & ~periods) != DayPeriods.None)
+            throw new InvalidOperationException($"Booked periods ({BookedPeriods}) cannot be removed from {Date}.");
         Periods = periods;
     }
 
-    public void Book()
+    /// <summary>Books free periods (task 15 books one: the order's period).</summary>
+    public void Book(DayPeriods periods)
     {
-        if (IsBooked)
-            throw new InvalidOperationException($"Date {Date} is already booked.");
-        IsBooked = true;
+        if (!periods.IsValid())
+            throw new ArgumentException($"'{periods}' is not a valid set of periods.", nameof(periods));
+        if ((periods & ~FreePeriods) != DayPeriods.None)
+            throw new InvalidOperationException($"{periods} is not free on {Date}.");
+        BookedPeriods |= periods;
     }
 }

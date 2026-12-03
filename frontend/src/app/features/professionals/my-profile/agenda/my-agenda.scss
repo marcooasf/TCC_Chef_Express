@@ -25,6 +25,7 @@
 
 .legend {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
   margin: 0;
@@ -40,6 +41,11 @@
   &.free {
     background: var(--mat-sys-secondary-container);
     border: 1px solid var(--mat-sys-secondary);
+  }
+  // Same ring as the calendar's "day-partly-booked" days.
+  &.partly {
+    margin-left: var(--space-3);
+    box-shadow: 0 0 0 2px var(--mat-sys-outline);
   }
   &.booked {
     margin-left: var(--space-3);
@@ -84,6 +90,11 @@
   small {
     font: var(--mat-sys-body-small);
     color: var(--mat-sys-on-surface-variant);
+  }
+
+  // Booked period: locked (the toggle is disabled) and still shown as ticked.
+  &.booked small {
+    font-weight: 600;
   }
 }
 

@@ -91,9 +91,9 @@ public sealed class Order : Entity
         };
     }
 
-    /// <summary>The day is in the professional's agenda, not booked, and free in that period.</summary>
+    /// <summary>The day is in the professional's agenda and that period is offered and not booked.</summary>
     public static bool IsFree(ProfessionalProfile professional, DateOnly date, DayPeriods period) =>
-        professional.FindAvailableDate(date) is { IsBooked: false } day && day.Periods.HasFlag(period);
+        professional.FindAvailableDate(date) is { } day && day.FreePeriods.HasFlag(period);
 
     /// <summary>The proposal waiting for the client, if any.</summary>
     public OrderProposal? CurrentProposal => Proposals.FirstOrDefault(p => p.Status == ProposalStatus.Pending);
@@ -147,16 +147,23 @@ public sealed class Order : Entity
         SetStatus(OrderStatus.AwaitingProposal);
     }
 
-    /// <summary>Task 15: the simulated payment. Books the order's day in the professional's agenda.</summary>
+    /// <summary>Task 15: the simulated payment. Books the order's period (not the whole day) in the professional's agenda.</summary>
     public void ConfirmPayment(AvailableDate day, DateOnly today)
     {
         ArgumentNullException.ThrowIfNull(day);
         EnsureCan(CanPay(today), "confirm the payment");
         if (day.ProfessionalProfileId != ProfessionalProfileId || day.Date != Date)
             throw new ArgumentException("This is not the day of the order.", nameof(day));
-        day.Book();
+        day.Book(Period);
         SetStatus(OrderStatus.Confirmed);
     }
+
+    /// <summary>
+    /// Same professional, day and period: only one of them can be paid. Task 15 cancels the open orders that
+    /// compete with the one just paid.
+    /// </summary>
+    public bool CompetesWith(Order other) =>
+        other.Id != Id && other.ProfessionalProfileId == ProfessionalProfileId && other.Date == Date && other.Period == Period;
 
     /// <summary>Task 16: the professional says the service was done (from the order's day on).</summary>
     public void MarkDelivered(DateOnly today)

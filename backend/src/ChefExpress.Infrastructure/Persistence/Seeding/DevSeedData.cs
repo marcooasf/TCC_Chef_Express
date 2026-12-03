@@ -3,8 +3,11 @@ using ChefExpress.Domain.Users;
 
 namespace ChefExpress.Infrastructure.Persistence.Seeding;
 
-/// <summary>A free (or already booked) day, relative to the day the seed runs, and its free periods.</summary>
-internal sealed record SeedDate(int DaysFromToday, bool Booked = false, DayPeriods Periods = DayPeriods.All);
+/// <summary>
+/// A day relative to the day the seed runs: the periods offered, and the ones already booked
+/// (always inside <paramref name="Periods"/>).
+/// </summary>
+internal sealed record SeedDate(int DaysFromToday, DayPeriods Booked = DayPeriods.None, DayPeriods Periods = DayPeriods.All);
 
 internal sealed record SeedProfile(
     string Description,
@@ -62,15 +65,16 @@ internal static class DevSeedData
 
         // ---- Professionals: complete profiles around Blumenau (proximity search) ----
         new("Ana Souza", "chef" + EmailDomain, UserRole.Professional,
-            "Profissional principal: perfil completo, várias datas livres",
+            "Profissional principal: perfil completo, várias datas livres; no dia 10 só a manhã está reservada",
             new("Marmitas fitness e jantares executivos para pequenos grupos. Cardápio combinado a cada semana.",
                 "Blumenau", "SC", "Centro", 180m, [Marmitas, JantarExecutivo],
-                [new(3, Periods: Morning), new(5), new(SharedDay, Periods: Evening), new(10), new(14), new(21)], -26.919, -49.066, Photo: "ana-souza.jpg")),
+                // Day 10: the morning is booked, the afternoon and the evening are still free (booking by period).
+                [new(3, Periods: Morning), new(5), new(SharedDay, Periods: Evening), new(10, Booked: Morning), new(14), new(21)], -26.919, -49.066, Photo: "ana-souza.jpg")),
         new("Bruno Costa", "chef.churrasco" + EmailDomain, UserRole.Professional,
             "Data já reservada: não aparece na data compartilhada, aparece nas outras",
             new("Churrasqueiro para festas e confraternizações, com equipe de apoio.",
                 "Blumenau", "SC", "Velha", 350m, [Churrasco],
-                [new(SharedDay, Booked: true), new(14), new(28)], -26.918, -49.093, Photo: "bruno-costa.jpg")),
+                [new(SharedDay, Booked: DayPeriods.All), new(14), new(28)], -26.918, -49.093, Photo: "bruno-costa.jpg")),
         new("Juliana Alves", "chef.confeitaria" + EmailDomain, UserRole.Professional,
             "Duas habilidades; bairro diferente na mesma cidade",
             new("Bolos, doces finos e opções veganas para aniversários e casamentos.",
@@ -105,7 +109,7 @@ internal static class DevSeedData
             "Agenda toda reservada: nunca aparece quando há filtro de data",
             new("Marmitas semanais tradicionais.",
                 "Blumenau", "SC", "Centro", 150m, [Marmitas],
-                [new(SharedDay, Booked: true), new(14, Booked: true)], -26.921, -49.064, Photo: "lucia-ferreira.jpg")),
+                [new(SharedDay, Booked: DayPeriods.All), new(14, Booked: DayPeriods.All)], -26.921, -49.064, Photo: "lucia-ferreira.jpg")),
         new("Tiago Rocha", "chef.sem-agenda" + EmailDomain, UserRole.Professional,
             "Só datas passadas: sem disponibilidade futura",
             new("Churrasco e costela fogo de chão.",

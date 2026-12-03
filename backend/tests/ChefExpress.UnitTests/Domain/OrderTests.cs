@@ -46,8 +46,10 @@ public sealed class OrderTests
         Assert.Throws<InvalidOperationException>(() => NewOrder(date: Day.AddDays(1)));
         Assert.Throws<InvalidOperationException>(() => NewOrder(period: DayPeriods.Morning));
 
-        Chef.FindAvailableDate(Day)!.Book();
+        // Booking is by period: the booked evening is taken, the afternoon of the same day is still free.
+        Chef.FindAvailableDate(Day)!.Book(DayPeriods.Evening);
         Assert.Throws<InvalidOperationException>(() => NewOrder());
+        Assert.Equal(DayPeriods.Afternoon, NewOrder(period: DayPeriods.Afternoon).Period);
     }
 
     [Fact]
@@ -86,7 +88,8 @@ public sealed class OrderTests
 
         order.ConfirmPayment(Chef.FindAvailableDate(Day)!, Today);
         Assert.Equal(OrderStatus.Confirmed, order.Status);
-        Assert.True(Chef.FindAvailableDate(Day)!.IsBooked);
+        Assert.Equal(DayPeriods.Evening, Chef.FindAvailableDate(Day)!.BookedPeriods);   // only the order's period
+        Assert.Equal(DayPeriods.Afternoon, Chef.FindAvailableDate(Day)!.FreePeriods);
 
         order.MarkDelivered(Day);
         Assert.Equal(OrderStatus.Delivered, order.Status);
@@ -190,6 +193,34 @@ public sealed class OrderTests
 
         Assert.Throws<InvalidOperationException>(() => second.ConfirmPayment(Chef.FindAvailableDate(Day)!, Today));
         Assert.Equal(OrderStatus.AwaitingPayment, second.Status);
+    }
+
+    [Fact]
+    public void Orders_for_different_periods_of_the_same_day_can_both_be_paid()
+    {
+        var dinner = NewOrder(period: DayPeriods.Evening);
+        var lunch = NewOrder(period: DayPeriods.Afternoon);
+        foreach (var order in new[] { dinner, lunch })
+        {
+            Propose(order);
+            order.AcceptProposal(Today);
+        }
+
+        dinner.ConfirmPayment(Chef.FindAvailableDate(Day)!, Today);
+        lunch.ConfirmPayment(Chef.FindAvailableDate(Day)!, Today);
+
+        Assert.Equal((OrderStatus.Confirmed, OrderStatus.Confirmed), (dinner.Status, lunch.Status));
+        Assert.True(Chef.FindAvailableDate(Day)!.IsFullyBooked);
+    }
+
+    [Fact]
+    public void Only_orders_for_the_same_day_and_period_compete()
+    {
+        var order = NewOrder(period: DayPeriods.Evening);
+
+        Assert.True(order.CompetesWith(NewOrder(period: DayPeriods.Evening)));
+        Assert.False(order.CompetesWith(NewOrder(period: DayPeriods.Afternoon)));
+        Assert.False(order.CompetesWith(order));
     }
 
     [Fact]

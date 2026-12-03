@@ -4,6 +4,8 @@ Tarefa 12 do backlog: "Tabelas de pedidos e mensagens (C# + MariaDB)". Responsá
 
 **Este arquivo também é pro Gabriel.** As tarefas 15 (pagamento simulado e reserva da data) e 16 (conclusão e avaliação) dependem dos status descritos aqui. O README pede pra combinar os status no começo da semana 3, e é isso que este arquivo propõe. Comentários e mudanças são bem-vindos antes de qualquer código.
 
+> **Atualizado com a reserva por período** ([`docs/reserva-por-periodo/plano.md`](../reserva-por-periodo/plano.md)): o pagamento reserva só o período do pedido (manhã, tarde ou noite), e não mais o dia inteiro. O texto e o código abaixo já estão com a regra nova.
+
 Base: main atualizada (commit 01b704e, com as tarefas 6, 7 e 8). Branch de trabalho: `marco/pedidos`.
 
 ## De onde vêm as regras
@@ -13,7 +15,7 @@ As histórias 5 a 8 do planejamento não estão no repositório. As regras abaix
 - o pedido nasce aguardando proposta;
 - o chef pode recusar sem mandar proposta;
 - o chef manda proposta e o cliente aceita ou recusa; se recusar, o chef pode mandar outra;
-- com o pagamento simulado, o pedido vira confirmado e a data é reservada;
+- com o pagamento simulado, o pedido vira confirmado e o período do pedido é reservado (os outros períodos do dia continuam livres);
 - o chef marca como realizado e o cliente confirma; aí vira concluído.
 
 ## 1. Os status do pedido
@@ -26,12 +28,12 @@ Nome no código (inglês), como aparece na tela (português), e quem leva o pedi
 | | | (automático) | O cliente recusa a proposta: o pedido volta pra cá, e o chef pode mandar outra | 13 |
 | `ProposalSent` | Proposta enviada | Profissional | Envia uma proposta (horas, ingredientes, valor) | 13 |
 | `AwaitingPayment` | Aguardando pagamento | Cliente | Aceita a proposta | 13 |
-| `Confirmed` | Confirmado | Cliente | Faz o pagamento simulado. **A data é reservada** (`AvailableDate.Book()`) | 15 |
+| `Confirmed` | Confirmado | Cliente | Faz o pagamento simulado. **O período do pedido é reservado** (`AvailableDate.Book(período)`); o resto do dia continua livre | 15 |
 | `Delivered` | Realizado, aguardando o cliente | Profissional | Marca que fez o serviço (só a partir do dia do pedido) | 16 |
 | `Completed` | Concluído | Cliente | Confirma que o serviço foi feito. A partir daqui pode avaliar | 16 |
 | `Declined` | Recusado pelo profissional | Profissional | Recusa o pedido, com ou sem proposta enviada antes | 13 |
 | `Cancelled` | Cancelado | Cliente | Desiste antes de pagar | 13 |
-| | | (automático) | Outro cliente pagou primeiro pelo mesmo dia do mesmo chef | 15 |
+| | | (automático) | Outro cliente pagou primeiro pelo mesmo dia **e período** do mesmo chef | 15 |
 
 `Completed`, `Declined` e `Cancelled` são finais: dali o pedido não sai mais.
 
@@ -48,7 +50,7 @@ Nome no código (inglês), como aparece na tela (português), e quem leva o pedi
               Declined                         Declined                              Confirmed
                                                                                          |
   Cancelled <-- cliente desiste (AwaitingProposal, ProposalSent ou AwaitingPayment)      | chef marca realizado (tarefa 16)
-  Cancelled <-- outro cliente pagou o mesmo dia (tarefa 15)                              v
+  Cancelled <-- outro cliente pagou o mesmo dia e período (tarefa 15)                    v
                                                                                      Delivered
                                                                                          |
                                                                                          | cliente confirma (tarefa 16)
@@ -60,8 +62,8 @@ Nome no código (inglês), como aparece na tela (português), e quem leva o pedi
 
 - **Recusar a proposta volta pra `AwaitingProposal`, em vez de criar um status "Proposta recusada".** Do ponto de vista do pedido, a situação é a mesma de antes: falta uma proposta que o cliente aceite. A proposta recusada continua guardada, com o status dela (ver tabela `order_proposals`), então o histórico não se perde.
 - **`AwaitingPayment` separado de `Confirmed`.** Aceitar (tarefa 13, Marco) e pagar (tarefa 15, Gabriel) ficam em passos diferentes. Cada um pode testar a sua parte sem depender do outro, e a tela mostra "Aguardando pagamento" com o botão de pagar.
-- **A data só é reservada no pagamento, não no aceite.** É o que o planejamento diz ("com o pagamento simulado vira confirmado e a data é reservada"). Até pagar, o dia continua livre na busca e outro cliente pode pedir o mesmo dia.
-- **Dois clientes no mesmo dia: quem paga primeiro leva.** A agenda reserva o **dia inteiro** (`IsBooked` é do dia, não do período). Quando um pagamento reserva o dia, os outros pedidos abertos daquele chef naquele dia viram `Cancelled` automaticamente, e o cliente vê o motivo. A conta de teste `cliente2@chefexpress.dev` já existe pra testar isso.
+- **O período só é reservado no pagamento, não no aceite.** É o que o planejamento diz ("com o pagamento simulado vira confirmado e a data é reservada"). Até pagar, o período continua livre na busca e outro cliente pode pedir o mesmo dia e período.
+- **Dois clientes no mesmo dia e período: quem paga primeiro leva.** A agenda reserva **só o período do pedido** (`BookedPeriods`, por período). Quando um pagamento reserva a manhã do dia 10, os outros pedidos abertos daquele chef **na manhã do dia 10** viram `Cancelled` automaticamente, e o cliente vê o motivo. Pedidos pra tarde ou pra noite do mesmo dia continuam abertos. O `Order.CompetesWith(outro)` diz se dois pedidos disputam o mesmo dia e período. A conta de teste `cliente2@chefexpress.dev` já existe pra testar isso.
 - **`Delivered` antes de `Completed`.** O chef diz que fez; o cliente confirma. Assim a avaliação (tarefa 16) só abre depois que os dois concordam que o serviço aconteceu.
 - **`Declined` separado de `Cancelled`.** Mostra pro cliente quem encerrou o pedido: "o profissional recusou" é diferente de "você cancelou".
 
@@ -90,18 +92,18 @@ Seguindo as convenções do projeto: id `Guid` gerado no código, datas e horas 
 | `Id` | char(36) | |
 | `ClientId` | char(36) | FK `users`. Quem pediu |
 | `ProfessionalProfileId` | char(36) | FK `professional_profiles`. Igual à agenda, que também liga pelo perfil |
-| `Date` | date | Tem que ser um dia livre (não reservado) da agenda do chef, de hoje em diante |
-| `Period` | varchar(20) | `Morning`, `Afternoon` ou `Evening`. Tem que ser um período livre naquele dia |
+| `Date` | date | Tem que ser um dia da agenda do chef, de hoje em diante |
+| `Period` | varchar(20) | `Morning`, `Afternoon` ou `Evening`. Tem que ser um período livre (oferecido e não reservado) naquele dia |
 | `ServiceType` | varchar(20) | `WeeklyMeals` (marmitas da semana) ou `Event` (festa ou evento) |
 | `ServiceMode` | varchar(20) | `CookOnly` (o chef só cozinha, cliente fornece ingredientes e utensílios) ou `FullService` (o chef leva ingredientes e utensílios) |
 | `GuestCount` | int | Quantas pessoas. Obrigatório, de 1 a 500 (o teto é só pra pegar erro de digitação) |
 | `Description` | varchar(2000) | Texto livre do cliente: o que quer, restrições, detalhes |
 | `Status` | varchar(20) | Os status da seção 1 |
-| `CloseReason` | varchar(500), opcional | Motivo de `Declined` ou `Cancelled` (ex.: "Outro cliente reservou esse dia.") |
+| `CloseReason` | varchar(500), opcional | Motivo de `Declined` ou `Cancelled` (ex.: "Outro cliente reservou esse período.") |
 | `CreatedAt` | datetime(6) | |
 | `UpdatedAt` | datetime(6) | Última mudança (status ou mensagem nova) |
 
-Índices: `(ClientId, CreatedAt)` pra lista "meus pedidos" do cliente; `(ProfessionalProfileId, Date)` pra lista do chef e pra achar os outros pedidos do mesmo dia na tarefa 15; `Status`.
+Índices: `(ClientId, CreatedAt)` pra lista "meus pedidos" do cliente; `(ProfessionalProfileId, Date)` pra lista do chef e pra achar os outros pedidos do mesmo dia e período na tarefa 15; `Status`.
 
 Exclusão: `Restrict` nas duas FKs. Pedido é histórico (e a avaliação depende dele), então não some se alguém mexer no usuário ou no perfil.
 
@@ -144,7 +146,7 @@ Regra: só uma proposta `Pending` por pedido. Enviar uma nova só é possível e
 
 ### Fora desta tarefa
 
-- **Pagamento (tarefa 15, Gabriel):** o pagamento é simulado, então a proposta sugere não criar tabela de pagamentos: `Pay()` no pedido muda pra `Confirmed`, reserva o dia e cancela os outros pedidos do dia. Se o Gabriel quiser guardar um registro do pagamento (data, valor pago), é uma tabela dele, ligada ao `orders`.
+- **Pagamento (tarefa 15, Gabriel):** o pagamento é simulado, então a proposta sugere não criar tabela de pagamentos: `ConfirmPayment()` no pedido muda pra `Confirmed` e reserva o período; o service cancela os outros pedidos do mesmo dia e período (`CompetesWith`). Se o Gabriel quiser guardar um registro do pagamento (data, valor pago), é uma tabela dele, ligada ao `orders`.
 - **Avaliação (tarefa 16, Gabriel):** tabela `reviews` dele, uma por pedido `Completed`. A nota média do perfil vem dali.
 
 ## 3. Decisões

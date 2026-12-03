@@ -33,10 +33,10 @@ export interface UpdateMyProfileRequest {
 export interface AgendaDay {
   /** yyyy-MM-dd */
   date: string;
-  /** In day order (Morning, Afternoon, Evening). */
+  /** Periods offered, booked ones included, in day order (Morning, Afternoon, Evening). */
   periods: DayPeriod[];
-  /** Booked by a paid order: shown, but cannot change. */
-  isBooked: boolean;
+  /** Periods already paid for: shown locked, they cannot be taken out. The rest of the day stays free. */
+  bookedPeriods: DayPeriod[];
 }
 
 /** Same rules as the API (ProfessionalProfile, MyProfileValidator and MyAgendaValidator). */

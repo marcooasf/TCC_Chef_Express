@@ -88,7 +88,7 @@ Content-Type: application/json
   "password": "Senha123"
 }
 
-### Agenda: listar (de hoje em diante, reservados marcados com isBooked)
+### Agenda: listar (de hoje em diante, períodos reservados em bookedPeriods)
 GET {{api}}/api/professionals/me/available-dates
 Authorization: Bearer {{loginChef.response.body.accessToken}}
 

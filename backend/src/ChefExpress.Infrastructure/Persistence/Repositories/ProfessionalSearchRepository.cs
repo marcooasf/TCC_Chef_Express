@@ -12,6 +12,8 @@ namespace ChefExpress.Infrastructure.Persistence.Repositories;
 /// <summary>
 /// Search and public profile, fully in SQL (filters, count, sort and page). City comparisons rely on the
 /// column collation (MariaDB's default utf8mb4 collation ignores case and accents: "jaragua" = "Jaraguá").
+/// A day counts only for its free periods: offered and not booked. BookedPeriods is always inside Periods,
+/// so the free ones are <c>Periods ^ BookedPeriods</c> (XOR), which MariaDB computes directly on the tinyint.
 /// </summary>
 internal sealed class ProfessionalSearchRepository(AppDbContext db) : IProfessionalSearchRepository
 {
@@ -24,12 +26,16 @@ internal sealed class ProfessionalSearchRepository(AppDbContext db) : IProfessio
         // None matches every day ((x & 0) == 0), so "no period filter" needs no separate query.
         var period = criteria.Period ?? DayPeriods.None;
         var query = Listed(db.ProfessionalProfiles.AsNoTracking())
-            .Where(p => p.AvailableDates.Any(d => !d.IsBooked && d.Date >= today && (d.Periods & period) == period));
+            .Where(p => p.AvailableDates.Any(d => d.Date >= today
+                && (d.Periods ^ d.BookedPeriods) != DayPeriods.None
+                && ((d.Periods ^ d.BookedPeriods) & period) == period));
 
         if (criteria.SkillId is { } skillId)
             query = query.Where(p => p.Skills.Any(s => s.Id == skillId));
         if (criteria.Date is { } date)
-            query = query.Where(p => p.AvailableDates.Any(d => d.Date == date && !d.IsBooked && (d.Periods & period) == period));
+            query = query.Where(p => p.AvailableDates.Any(d => d.Date == date
+                && (d.Periods ^ d.BookedPeriods) != DayPeriods.None
+                && ((d.Periods ^ d.BookedPeriods) & period) == period));
         if (criteria.MaxPrice is { } maxPrice)
             query = query.Where(p => p.BasePrice <= maxPrice);
         if (criteria.State is { } state)
@@ -66,14 +72,18 @@ internal sealed class ProfessionalSearchRepository(AppDbContext db) : IProfessio
                 Skills = p.Skills.OrderBy(s => s.Name).Select(s => new SkillResponse(s.Id, s.Name)).ToList(),
                 // Two scalar subqueries: MariaDB has no LATERAL join for a "first row" projection.
                 NextDate = p.AvailableDates
-                    .Where(d => !d.IsBooked && d.Date >= firstDay && (d.Periods & period) == period)
+                    .Where(d => d.Date >= firstDay
+                        && (d.Periods ^ d.BookedPeriods) != DayPeriods.None
+                        && ((d.Periods ^ d.BookedPeriods) & period) == period)
                     .OrderBy(d => d.Date)
                     .Select(d => (DateOnly?)d.Date)
                     .FirstOrDefault(),
                 NextPeriods = p.AvailableDates
-                    .Where(d => !d.IsBooked && d.Date >= firstDay && (d.Periods & period) == period)
+                    .Where(d => d.Date >= firstDay
+                        && (d.Periods ^ d.BookedPeriods) != DayPeriods.None
+                        && ((d.Periods ^ d.BookedPeriods) & period) == period)
                     .OrderBy(d => d.Date)
-                    .Select(d => (DayPeriods?)d.Periods)
+                    .Select(d => (DayPeriods?)(d.Periods ^ d.BookedPeriods))
                     .FirstOrDefault(),
             })
             .AsSplitQuery()
@@ -118,9 +128,9 @@ internal sealed class ProfessionalSearchRepository(AppDbContext db) : IProfessio
                 MemberSince = p.User.CreatedAt,
                 Skills = p.Skills.OrderBy(s => s.Name).Select(s => new SkillResponse(s.Id, s.Name)).ToList(),
                 Dates = p.AvailableDates
-                    .Where(d => !d.IsBooked && d.Date >= today)
+                    .Where(d => d.Date >= today && (d.Periods ^ d.BookedPeriods) != DayPeriods.None)
                     .OrderBy(d => d.Date)
-                    .Select(d => new { d.Date, d.Periods })
+                    .Select(d => new { d.Date, Periods = d.Periods ^ d.BookedPeriods })
                     .Take(PublicProfileMaxDates)
                     .ToList(),
             })

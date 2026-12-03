@@ -27,18 +27,18 @@ public sealed class MyAgendaServiceTests
     private static SetAvailableDateRequest Periods(params DayPeriods[] periods) => new(periods);
 
     [Fact]
-    public async Task List_returns_days_in_date_order_with_booked_ones_marked()
+    public async Task List_returns_days_in_date_order_with_booked_periods_marked()
     {
         Profile.SetAvailableDate(Today.AddDays(5), DayPeriods.Evening);
-        Profile.SetAvailableDate(Today.AddDays(2), DayPeriods.All).Book();
+        Profile.SetAvailableDate(Today.AddDays(2), DayPeriods.All).Book(DayPeriods.Morning);
 
         var result = await _service.ListAsync(_chef.Id);
 
         Assert.True(result.IsSuccess);
         Assert.Equal(
             [
-                new AvailableDateResponse(Today.AddDays(2), [DayPeriods.Morning, DayPeriods.Afternoon, DayPeriods.Evening], true),
-                new AvailableDateResponse(Today.AddDays(5), [DayPeriods.Evening], false),
+                new AvailableDateResponse(Today.AddDays(2), [DayPeriods.Morning, DayPeriods.Afternoon, DayPeriods.Evening], [DayPeriods.Morning]),
+                new AvailableDateResponse(Today.AddDays(5), [DayPeriods.Evening], []),
             ],
             result.Value,
             new AvailableDateComparer());
@@ -59,7 +59,7 @@ public sealed class MyAgendaServiceTests
 
         Assert.True(result.IsSuccess);
         Assert.Equal([DayPeriods.Morning, DayPeriods.Evening], result.Value.Periods);
-        Assert.False(result.Value.IsBooked);
+        Assert.Empty(result.Value.BookedPeriods);
         Assert.Single(Profile.AvailableDates);
         Assert.Equal(1, _unitOfWork.SaveCount);
     }
@@ -117,13 +117,28 @@ public sealed class MyAgendaServiceTests
     }
 
     [Fact]
-    public async Task Booked_day_cannot_change()
+    public async Task Free_periods_of_a_day_with_a_booking_can_change()
     {
-        Profile.SetAvailableDate(Today.AddDays(2), DayPeriods.All).Book();
+        Profile.SetAvailableDate(Today.AddDays(2), DayPeriods.All).Book(DayPeriods.Morning);
 
-        var result = await _service.SetAsync(_chef.Id, Today.AddDays(2), Periods(DayPeriods.Evening));
+        var result = await _service.SetAsync(_chef.Id, Today.AddDays(2), Periods(DayPeriods.Morning, DayPeriods.Evening));
 
-        Assert.Equal(AgendaErrors.DateBooked, result.Error);
+        Assert.Equal([DayPeriods.Morning, DayPeriods.Evening], result.Value.Periods);
+        Assert.Equal([DayPeriods.Morning], result.Value.BookedPeriods);
+        Assert.Equal(1, _unitOfWork.SaveCount);
+    }
+
+    [Fact]
+    public async Task Booked_periods_cannot_be_taken_out()
+    {
+        Profile.SetAvailableDate(Today.AddDays(2), DayPeriods.All).Book(DayPeriods.Morning | DayPeriods.Evening);
+
+        var one = await _service.SetAsync(_chef.Id, Today.AddDays(2), Periods(DayPeriods.Evening, DayPeriods.Afternoon));
+        var two = await _service.SetAsync(_chef.Id, Today.AddDays(2), Periods(DayPeriods.Afternoon));
+
+        Assert.Equal((ErrorType.Conflict, "Agenda.PeriodBooked"), (one.Error!.Type, one.Error.Code));
+        Assert.Equal("A manhã já está reservada e não pode ser tirada.", one.Error.Message);
+        Assert.Equal("A manhã e a noite já estão reservadas e não podem ser tiradas.", two.Error!.Message);
         Assert.Equal(DayPeriods.All, Profile.FindAvailableDate(Today.AddDays(2))!.Periods);
         Assert.Equal(0, _unitOfWork.SaveCount);
     }
@@ -150,9 +165,9 @@ public sealed class MyAgendaServiceTests
     }
 
     [Fact]
-    public async Task Booked_day_cannot_be_removed()
+    public async Task Day_with_a_booked_period_cannot_be_removed()
     {
-        Profile.SetAvailableDate(Today.AddDays(2), DayPeriods.All).Book();
+        Profile.SetAvailableDate(Today.AddDays(2), DayPeriods.All).Book(DayPeriods.Afternoon);
 
         var error = await _service.RemoveAsync(_chef.Id, Today.AddDays(2));
 
@@ -175,7 +190,7 @@ public sealed class MyAgendaServiceTests
     {
         public bool Equals(AvailableDateResponse? x, AvailableDateResponse? y) =>
             x is not null && y is not null &&
-            x.Date == y.Date && x.IsBooked == y.IsBooked && x.Periods.SequenceEqual(y.Periods);
+            x.Date == y.Date && x.BookedPeriods.SequenceEqual(y.BookedPeriods) && x.Periods.SequenceEqual(y.Periods);
 
         public int GetHashCode(AvailableDateResponse obj) => obj.Date.GetHashCode();
     }

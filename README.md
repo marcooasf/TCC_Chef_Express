@@ -58,8 +58,8 @@ Ao subir a API em `Development` (opção A ou B), as contas abaixo são criadas 
 existirem (`Database:SeedDevelopmentData`). **Senha de todas: `Senha123`.**
 As datas da agenda são **relativas ao dia em que a API sobe**: a cada início, a agenda das contas de teste é
 reposicionada para hoje, então os cenários nunca ficam velhos. Em quase todos os perfis, **daqui a 7 dias** está livre,
-para testar o filtro de data. Dias **reservados** e dias **passados** nunca são apagados (reservas feitas nos testes ficam);
-só somem dias livres futuros que não estão na lista. Os dados ficam em
+para testar o filtro de data. Dias com **período reservado** e dias **passados** nunca são apagados (reservas feitas nos
+testes ficam, e um período reservado nunca é desfeito); só somem dias livres futuros que não estão na lista. Os dados ficam em
 [`DevSeedData.cs`](backend/src/ChefExpress.Infrastructure/Persistence/Seeding/DevSeedData.cs): para um cenário novo,
 acrescente uma conta lá.
 
@@ -67,7 +67,7 @@ acrescente uma conta lá.
 |--------|--------|------|-------------|
 | `cliente@chefexpress.dev` | Cliente | Carla Mendes | Cliente principal: busca, pedidos, pagamento e avaliação |
 | `cliente2@chefexpress.dev` | Cliente | Diego Ramos | Segundo cliente: dois clientes disputando a mesma data, conversas separadas |
-| `chef@chefexpress.dev` | Profissional | Ana Souza | Profissional principal: perfil completo, várias datas livres |
+| `chef@chefexpress.dev` | Profissional | Ana Souza | Profissional principal: perfil completo, várias datas livres; **daqui a 10 dias só a manhã está reservada** (reserva por período) |
 | `chef.churrasco@chefexpress.dev` | Profissional | Bruno Costa | Data já reservada: não aparece na data compartilhada, aparece nas outras |
 | `chef.confeitaria@chefexpress.dev` | Profissional | Juliana Alves | Duas habilidades; bairro diferente na mesma cidade |
 | `chef.gaspar@chefexpress.dev` | Profissional | Marcos Lima | Cidade vizinha (~11 km): busca por raio; o mais barato |
@@ -140,8 +140,12 @@ Por que assim:
   O campo `code` (ex.: `Profile.NotFound`) é estável e pode ser usado pelo Angular.
 - Exceções inesperadas viram `500` em ProblemDetails (`GlobalExceptionHandler`), sem vazar detalhes internos.
 - Datas da agenda são **dias fechados** (`DateOnly` → coluna `date`), conforme o Risco 2 do planejamento.
-  Cada dia guarda os **períodos** livres (`DayPeriods`: manhã, tarde, noite; flags na coluna `Periods`,
+  Cada dia guarda os **períodos** oferecidos (`DayPeriods`: manhã, tarde, noite; flags na coluna `Periods`,
   padrão = dia todo). Não há horário exato: o período é só uma faixa do dia.
+- **A reserva é por período, não pelo dia inteiro.** O pagamento reserva só o período do pedido
+  (`BookedPeriods`, flags, sempre dentro de `Periods`); os outros períodos do dia continuam livres para outros pedidos.
+  Livre = oferecido e não reservado (`FreePeriods`; nas consultas, `Periods ^ BookedPeriods`). Detalhes em
+  [`docs/reserva-por-periodo/plano.md`](docs/reserva-por-periodo/plano.md).
 - Configuração sensível vem de **variáveis de ambiente** (`ConnectionStrings__Default`, ...).
   Cada seção de configuração tem uma classe `*Options` com `SectionName`, registrada como `IOptions<T>` (`AddSettings`).
 - **Formatação** segue o `.editorconfig` (ex.: `using` do `System` primeiro, em grupos). Antes do commit:
@@ -162,7 +166,7 @@ Por que assim:
 
 ---
 
-## Banco de dados (migrations `InitialCreate`, `AddProfileLocation`, `AddUserAuthentication`, `UseClientGeneratedIds` e `AddOrders`)
+## Banco de dados (migrations `InitialCreate`, `AddProfileLocation`, `AddUserAuthentication`, `UseClientGeneratedIds`, `AddOrders` e `BookByPeriod`)
 
 | Tabela                  | Conteúdo                                                                 |
 |-------------------------|--------------------------------------------------------------------------|
@@ -170,12 +174,15 @@ Por que assim:
 | `professional_profiles` | 1:1 com usuário — descrição, cidade/UF, bairro (opcional), preço base    |
 | `skills`                | Habilidades gastronômicas (lista inicial já inserida pela migration)     |
 | `professional_skills`   | N:N entre profissionais e habilidades                                    |
-| `available_dates`       | Agenda: um registro por dia livre, com `IsBooked` para o bloqueio após pagamento |
+| `available_dates`       | Agenda: um registro por dia, com os períodos oferecidos (`Periods`) e os já pagos (`BookedPeriods`) |
 | `orders`                | Pedido: cliente, profissional, dia e período, tipo de serviço, modalidade, número de pessoas, descrição e status |
 | `order_messages`        | Conversa do pedido: autor, texto e data/hora |
 | `order_proposals`       | Propostas do profissional (várias por pedido): horas, ingredientes, valor, taxas e a regra usada no cálculo |
 
 A migration `AddProfileLocation` adiciona `Latitude`/`Longitude` (opcionais, com índice) em `professional_profiles`.
+
+A migration `BookByPeriod` troca o `IsBooked` (dia inteiro) por `BookedPeriods`: um dia que estava reservado vira
+"todos os períodos que ele oferecia" reservados.
 
 A migration `AddOrders` (tarefa 12) cria as tabelas de pedidos. Os **status do pedido**, quem muda cada um e quando,
 estão em [`docs/tarefa-12/passo-1-status-e-tabelas.md`](docs/tarefa-12/passo-1-status-e-tabelas.md): é a referência
@@ -267,14 +274,15 @@ Nada de geocodificação em massa: só chamamos ao salvar um perfil, nunca duran
 | Parâmetro | Exemplo | Regra |
 |-----------|---------|-------|
 | `skillId` | `4` | Tem a habilidade (ids em `GET /api/skills`) |
-| `date` | `2026-12-06` | Livre **e não reservado** nesse dia; de hoje em diante |
-| `period` | `Evening` | Livre nesse período (`Morning` até 12h, `Afternoon` 12h–18h, `Evening` a partir das 18h): no dia de `date` ou, sem data, em algum dia futuro |
+| `date` | `2026-12-06` | Com algum período **livre** (oferecido e não reservado) nesse dia; de hoje em diante |
+| `period` | `Evening` | Livre (e não reservado) nesse período (`Morning` até 12h, `Afternoon` 12h–18h, `Evening` a partir das 18h): no dia de `date` ou, sem data, em algum dia futuro |
 | `maxPrice` | `300` | Preço base até esse valor |
 | `state`, `city` | `SC`, `Blumenau` | UF e cidade (ignora maiúsculas e acentos: `jaragua` = `Jaraguá`) |
 | `latitude`, `longitude`, `radiusKm` | `-26.92`, `-49.07`, `15` | Até X km de um ponto (padrão 30, máx. 300); ordena por distância e devolve `distanceKm` |
 | `page`, `pageSize` | `1`, `12` | Paginação (máx. 50 por página) |
 
-- Só entram perfis **completos** (cidade, UF, preço e ao menos uma habilidade) com **algum dia livre de hoje em diante**.
+- Só entram perfis **completos** (cidade, UF, preço e ao menos uma habilidade) com **algum período livre de hoje em diante**.
+  Período reservado não conta: um dia com só a manhã reservada continua aparecendo para a tarde e a noite.
 - Sem ponto de referência, a ordem é **preço (menor primeiro)**. Perfis sem coordenadas só aparecem pelo filtro de cidade/UF.
 - "Hoje" segue o **horário de Brasília**, não o relógio do servidor (que no Docker está em UTC).
 - Resposta: `{ items, page, pageSize, totalCount, totalPages }`; cada item traz `nextAvailableDate`
@@ -288,12 +296,15 @@ Rotas só para Profissional logado (sem token: 401; Cliente: 403). O usuário ve
 
 - `GET /api/professionals/me`: perfil para edição, com `isComplete` (já aparece na busca) e `hasLocation` (o mapa achou a cidade).
 - `PUT /api/professionals/me`: salva descrição (obrigatória), valor da hora (até R$ 10.000), cidade, UF, bairro e `skillIds`.
-- `GET /api/professionals/me/available-dates`: dias de hoje em diante, em ordem, cada um `{ date, periods, isBooked }`.
+- `GET /api/professionals/me/available-dates`: dias de hoje em diante, em ordem, cada um `{ date, periods, bookedPeriods }`
+  (`periods` = todos os oferecidos, reservados incluídos; `bookedPeriods` = os já pagos).
 - `PUT /api/professionals/me/available-dates/2026-12-20` com `{ "periods": ["Morning", "Evening"] }`: coloca o dia
   ou troca os períodos dele (200 com o dia salvo). Aceita de hoje até 6 meses à frente, no horário de Brasília.
+  Num dia com reserva, os períodos livres podem mudar, mas os reservados têm que continuar na lista.
 - `DELETE /api/professionals/me/available-dates/2026-12-20`: tira o dia (204).
-- Erros (campo `code`): `Validation` (400, com `errors` por campo, em português), `Agenda.DateBooked` (409: dia
-  reservado não pode ser alterado nem removido), `Agenda.DateNotFound` (404: o dia não está na agenda).
+- Erros (campo `code`): `Validation` (400, com `errors` por campo, em português), `Agenda.PeriodBooked` (409: o PUT
+  tirou um período reservado), `Agenda.DateBooked` (409: dia com período reservado não pode ser removido),
+  `Agenda.DateNotFound` (404: o dia não está na agenda).
 - A tela que usa essas rotas é a `/meu-perfil` do Angular (tarefa 8): formulário do perfil e calendário da agenda.
 - O passo a passo de cada tarefa, com o código comentado, está em `docs/tarefa-6`, `docs/tarefa-7` e `docs/tarefa-8`.
 
