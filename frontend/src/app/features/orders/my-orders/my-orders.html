@@ -1,0 +1,83 @@
+<div class="container page">
+  <span class="eyebrow">Pedidos</span>
+  <h1>Meus pedidos</h1>
+
+  @switch (state().status) {
+    @case ('loading') {
+      <div class="skeleton" aria-busy="true"></div>
+    }
+    @case ('error') {
+      <div class="form-alert" role="alert">
+        <mat-icon>error</mat-icon>
+        <span>{{ $any(state()).message }}</span>
+      </div>
+      <button mat-stroked-button type="button" class="retry" (click)="retry()">
+        Tentar de novo
+      </button>
+    }
+    @case ('done') {
+      <mat-button-toggle-group
+        class="tabs"
+        [value]="tab()"
+        (change)="tab.set($event.value)"
+        aria-label="Quais pedidos mostrar"
+      >
+        <mat-button-toggle value="open"
+          >Em andamento <span class="count numeric">{{ open().length }}</span></mat-button-toggle
+        >
+        <mat-button-toggle value="ended"
+          >Encerrados <span class="count numeric">{{ ended().length }}</span></mat-button-toggle
+        >
+      </mat-button-toggle-group>
+
+      @if (shown().length === 0) {
+        <div class="empty">
+          <span class="empty-icon"><mat-icon>forum</mat-icon></span>
+          @if (tab() === 'ended') {
+            <p class="muted">Nenhum pedido encerrado.</p>
+          } @else if (isProfessional()) {
+            <h2>Nenhum pedido em andamento</h2>
+            <p class="muted">
+              Os pedidos dos clientes aparecem aqui. Mantenha a agenda em dia pra aparecer na busca.
+            </p>
+            <a mat-flat-button routerLink="/meu-perfil">Ver meu perfil e agenda</a>
+          } @else {
+            <h2>Você ainda não tem pedidos em andamento</h2>
+            <p class="muted">
+              Encontre um profissional, escolha um dia livre e conte o que precisa.
+            </p>
+            <a mat-flat-button routerLink="/buscar">Buscar profissionais</a>
+          }
+        </div>
+      } @else {
+        <ul class="list">
+          @for (order of shown(); track order.id) {
+            <li>
+              <a class="panel item" [routerLink]="['/pedidos', order.id]">
+                <app-avatar
+                  class="avatar"
+                  [name]="order.counterpartName"
+                  [photoUrl]="order.counterpartPhotoUrl"
+                />
+                <span class="main">
+                  <strong>{{ order.counterpartName }}</strong>
+                  <span class="muted">
+                    <span class="first-upper">{{ day(order) | date: 'EEE, dd/MM' }}</span>
+                    · {{ periodLabel(order) }} · {{ typeLabel(order.serviceType) }} ·
+                    {{ order.guestCount }} {{ order.guestCount === 1 ? 'pessoa' : 'pessoas' }}
+                  </span>
+                </span>
+                <span class="side">
+                  <app-status-chip [status]="order.status" [expired]="order.isExpired" />
+                  <small class="muted"
+                    >Atualizado {{ order.updatedAt | date: 'dd/MM, HH:mm' }}</small
+                  >
+                </span>
+              </a>
+            </li>
+          }
+        </ul>
+      }
+    }
+  }
+</div>

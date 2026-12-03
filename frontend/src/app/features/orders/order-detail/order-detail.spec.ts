@@ -1,0 +1,178 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { AuthService } from '../../../core/auth/auth.service';
+import { provideBrazilianLocale } from '../../../core/locale/locale.providers';
+import { Order, OrderMessage, Proposal, ServiceFee } from '../../../core/orders/orders.models';
+import { OrderDetail } from './order-detail';
+
+const CLIENT_ID = 'client-1';
+const CHEF_USER_ID = 'chef-user-1';
+
+const proposalForClient: Proposal = {
+  id: 'pr1',
+  hours: 4,
+  ingredients: 'Carnes e utensílios',
+  servicePrice: 400,
+  clientFee: 20,
+  clientTotal: 420,
+  professionalFee: null,
+  professionalNet: null,
+  status: 'Pending',
+  sentAt: '2026-12-03T12:00:00Z',
+  respondedAt: null,
+};
+
+function order(overrides: Partial<Order>): Order {
+  return {
+    id: 'o1',
+    status: 'AwaitingProposal',
+    isExpired: false,
+    date: '2026-12-10',
+    period: 'Evening',
+    serviceType: 'Event',
+    serviceMode: 'FullService',
+    guestCount: 20,
+    description: 'Jantar de aniversário',
+    closeReason: null,
+    viewerRole: 'Client',
+    client: { id: CLIENT_ID, name: 'Carla Mendes' },
+    professional: { id: 'p1', userId: CHEF_USER_ID, name: 'Ana Souza', photoUrl: null },
+    proposals: [],
+    actions: ['SendMessage', 'Cancel'],
+    createdAt: '2026-12-03T12:00:00Z',
+    updatedAt: '2026-12-03T12:00:00Z',
+    ...overrides,
+  };
+}
+
+async function setup(data: Order, me: string, messages: OrderMessage[] = [], fee?: ServiceFee) {
+  TestBed.configureTestingModule({
+    imports: [OrderDetail],
+    providers: [
+      provideRouter([]),
+      provideHttpClient(),
+      provideHttpClientTesting(),
+      provideBrazilianLocale(),
+      { provide: AuthService, useValue: { user: signal({ id: me }) } },
+    ],
+  });
+  const fixture = TestBed.createComponent(OrderDetail);
+  fixture.componentRef.setInput('id', 'o1');
+  fixture.detectChanges();
+  const http = TestBed.inject(HttpTestingController);
+  http
+    .expectOne('/api/orders/service-fee')
+    .flush(fee ?? { side: data.viewerRole, percent: 0.05, minimum: 10 });
+  http.expectOne('/api/orders/o1').flush(data);
+  http.expectOne('/api/orders/o1/messages').flush(messages);
+  await fixture.whenStable();
+
+  const element = fixture.nativeElement as HTMLElement;
+  const button = (text: string) =>
+    [...element.querySelectorAll<HTMLButtonElement>('button')].find((b) =>
+      b.textContent?.includes(text),
+    );
+  return { fixture, http, element, button, component: fixture.componentInstance };
+}
+
+describe('Order detail', () => {
+  it('shows the client their own fee and the buttons they can use', async () => {
+    const { fixture, http, element, button } = await setup(
+      order({
+        status: 'ProposalSent',
+        proposals: [proposalForClient],
+        actions: ['SendMessage', 'AcceptProposal', 'RejectProposal', 'Cancel'],
+      }),
+      CLIENT_ID,
+    );
+
+    expect(element.textContent).toContain('Taxa de serviço');
+    expect(element.textContent).toContain('Total a pagar');
+    expect(element.textContent).not.toContain('Você recebe');
+    expect(button('Aceitar proposta')).toBeTruthy();
+    expect(button('Enviar proposta')).toBeUndefined();
+
+    button('Aceitar proposta')!.click();
+    http
+      .expectOne({ method: 'POST', url: '/api/orders/o1/proposal/accept' })
+      .flush(
+        order({
+          status: 'AwaitingPayment',
+          proposals: [{ ...proposalForClient, status: 'Accepted' }],
+          actions: ['SendMessage', 'Pay', 'Cancel'],
+        }),
+      );
+    await fixture.whenStable();
+
+    expect(element.textContent).toContain('Aguardando pagamento');
+    // Task 15: the place of the pay button is ready, turned off.
+    expect(button('Pagar')!.disabled).toBe(true);
+    expect(element.textContent).toContain('O pagamento chega na próxima etapa.');
+  });
+
+  it('lets the professional send a proposal with a live preview of what they receive', async () => {
+    const { fixture, http, element, button, component } = await setup(
+      order({ viewerRole: 'Professional', actions: ['SendMessage', 'SendProposal', 'Decline'] }),
+      CHEF_USER_ID,
+      [],
+      { side: 'Professional', percent: 0.05, minimum: 5 },
+    );
+
+    component['proposalForm'].setValue({ hours: 4, ingredients: '  Carnes  ', servicePrice: 120 });
+    await fixture.whenStable();
+    expect(element.textContent).toContain('você recebe R$');
+    expect(element.textContent).toContain('114,00');
+
+    button('Enviar proposta')!.click();
+    const request = http.expectOne({ method: 'POST', url: '/api/orders/o1/proposals' });
+    expect(request.request.body).toEqual({ hours: 4, ingredients: 'Carnes', servicePrice: 120 });
+  });
+
+  it('sends messages and keeps a closed order read only', async () => {
+    const messages: OrderMessage[] = [
+      { id: 'm1', authorId: CHEF_USER_ID, text: 'Oi, Carla!', sentAt: '2026-12-03T12:00:00Z' },
+    ];
+    const { fixture, http, element, component } = await setup(order({}), CLIENT_ID, messages);
+
+    expect(element.textContent).toContain('Oi, Carla!');
+    component['messageText'].setValue('Olá!');
+    element.querySelector<HTMLFormElement>('form.compose')!.dispatchEvent(new Event('submit'));
+    http
+      .expectOne({ method: 'POST', url: '/api/orders/o1/messages' })
+      .flush({ id: 'm2', authorId: CLIENT_ID, text: 'Olá!', sentAt: '2026-12-03T12:01:00Z' });
+    await fixture.whenStable();
+
+    expect([...element.querySelectorAll('.messages li.mine')].length).toBe(1);
+
+    component['order'].set(order({ status: 'Cancelled', actions: [] }));
+    await fixture.whenStable();
+    expect(element.querySelector('form.compose')).toBeNull();
+    expect(element.textContent).toContain('a conversa fica só pra leitura');
+  });
+
+  it('says when the order is not found', async () => {
+    TestBed.configureTestingModule({
+      imports: [OrderDetail],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideBrazilianLocale(),
+        { provide: AuthService, useValue: { user: signal({ id: CLIENT_ID }) } },
+      ],
+    });
+    const fixture = TestBed.createComponent(OrderDetail);
+    fixture.componentRef.setInput('id', 'o1');
+    fixture.detectChanges();
+    const http = TestBed.inject(HttpTestingController);
+    http
+      .expectOne('/api/orders/o1')
+      .flush({ title: 'Pedido não encontrado.' }, { status: 404, statusText: 'Not Found' });
+    await fixture.whenStable();
+
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Pedido não encontrado');
+  });
+});

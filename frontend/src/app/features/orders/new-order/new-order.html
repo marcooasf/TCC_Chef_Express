@@ -1,0 +1,146 @@
+<div class="container page">
+  <span class="eyebrow">Novo pedido</span>
+  <h1>Conte o que você precisa</h1>
+
+  @switch (state().status) {
+    @case ('loading') {
+      <div class="skeleton" aria-busy="true"></div>
+    }
+    @case ('error') {
+      <div class="form-alert" role="alert">
+        <mat-icon>error</mat-icon>
+        <span>{{ $any(state()).message }}</span>
+      </div>
+      <a mat-stroked-button routerLink="/buscar">Voltar à busca</a>
+    }
+    @case ('done') {
+      @let p = profile()!;
+      <header class="panel chef">
+        <app-avatar class="avatar" [name]="p.name" [photoUrl]="p.photoUrl" />
+        <div>
+          <strong class="name">{{ p.name }}</strong>
+          <span class="muted"
+            >{{ p.city }}, {{ p.state }} · a partir de
+            {{ p.basePrice | currency: 'BRL' : 'symbol' : '1.0-2' }} por hora</span
+          >
+        </div>
+        @if (date(); as day) {
+          <p class="day">
+            <mat-icon>event</mat-icon>
+            <span class="first-upper">{{ day | date: "EEEE, d 'de' MMMM" }}</span>
+          </p>
+        }
+      </header>
+
+      @if (freePeriods().length === 0) {
+        <div class="form-alert info" role="status">
+          <mat-icon>event_busy</mat-icon>
+          <span>Esse dia não está mais livre com esse profissional. Escolha outro dia.</span>
+        </div>
+        <a mat-flat-button [routerLink]="['/profissionais', p.id]">Escolher outro dia</a>
+      } @else {
+        <form class="panel order-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+          @if (error()) {
+            <div class="form-alert" role="alert">
+              <mat-icon>error</mat-icon>
+              <span>{{ error() }}</span>
+            </div>
+          }
+
+          <fieldset>
+            <legend>Período</legend>
+            <mat-button-toggle-group formControlName="period" aria-label="Período">
+              @for (period of freePeriods(); track period.value) {
+                <mat-button-toggle [value]="period.value">
+                  <span class="option">
+                    <mat-icon>{{ period.icon }}</mat-icon>
+                    <span
+                      ><strong>{{ period.label }}</strong> <small>{{ period.hours }}</small></span
+                    >
+                  </span>
+                </mat-button-toggle>
+              }
+            </mat-button-toggle-group>
+            @if (form.controls.period.touched && form.controls.period.invalid) {
+              <p class="field-error" role="alert">
+                {{ message(form.controls.period, messages.period) }}
+              </p>
+            }
+          </fieldset>
+
+          <fieldset>
+            <legend>Tipo de serviço</legend>
+            <mat-button-toggle-group formControlName="serviceType" aria-label="Tipo de serviço">
+              @for (type of serviceTypes; track type.value) {
+                <mat-button-toggle [value]="type.value">
+                  <span class="option">
+                    <mat-icon>{{ type.icon }}</mat-icon>
+                    <span
+                      ><strong>{{ type.label }}</strong> <small>{{ type.hint }}</small></span
+                    >
+                  </span>
+                </mat-button-toggle>
+              }
+            </mat-button-toggle-group>
+            @if (form.controls.serviceType.touched && form.controls.serviceType.invalid) {
+              <p class="field-error" role="alert">
+                {{ message(form.controls.serviceType, messages.serviceType) }}
+              </p>
+            }
+          </fieldset>
+
+          <fieldset>
+            <legend>Modalidade</legend>
+            <mat-button-toggle-group formControlName="serviceMode" aria-label="Modalidade">
+              @for (mode of serviceModes; track mode.value) {
+                <mat-button-toggle [value]="mode.value">
+                  <span class="option">
+                    <span
+                      ><strong>{{ mode.label }}</strong> <small>{{ mode.hint }}</small></span
+                    >
+                  </span>
+                </mat-button-toggle>
+              }
+            </mat-button-toggle-group>
+            @if (form.controls.serviceMode.touched && form.controls.serviceMode.invalid) {
+              <p class="field-error" role="alert">
+                {{ message(form.controls.serviceMode, messages.serviceMode) }}
+              </p>
+            }
+          </fieldset>
+
+          <mat-form-field appearance="outline" class="guests">
+            <mat-label>Quantas pessoas</mat-label>
+            <input matInput type="number" min="1" [max]="500" formControlName="guestCount" />
+            <mat-error>{{ message(form.controls.guestCount, messages.guestCount) }}</mat-error>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="full">
+            <mat-label>Descrição</mat-label>
+            <textarea
+              matInput
+              rows="5"
+              formControlName="description"
+              [maxlength]="descriptionMax"
+              placeholder="O que você quer servir, restrições alimentares, horário aproximado e detalhes do local."
+            ></textarea>
+            <mat-hint align="end" class="numeric"
+              >{{ form.controls.description.value.length }} / {{ descriptionMax }}</mat-hint
+            >
+            <mat-error>{{ message(form.controls.description, messages.description) }}</mat-error>
+          </mat-form-field>
+
+          <div class="actions">
+            <p class="muted">Você só paga depois de aceitar a proposta do profissional.</p>
+            <button mat-flat-button type="submit" [disabled]="submitting()">
+              @if (submitting()) {
+                <mat-spinner diameter="18" class="spinner" />
+              }
+              Enviar pedido
+            </button>
+          </div>
+        </form>
+      }
+    }
+  }
+</div>

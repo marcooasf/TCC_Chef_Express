@@ -1,0 +1,321 @@
+<div class="container page">
+  <a mat-button routerLink="/pedidos" class="back">
+    <mat-icon>arrow_back</mat-icon>
+    Meus pedidos
+  </a>
+
+  @if (notFound()) {
+    <section class="missing">
+      <h1>Pedido não encontrado</h1>
+      <p class="lead">Ele pode ter sido removido, ou o link não é de um pedido seu.</p>
+    </section>
+  } @else if (loadError()) {
+    <div class="form-alert" role="alert">
+      <mat-icon>error</mat-icon>
+      <span>{{ loadError() }}</span>
+    </div>
+    <button mat-stroked-button type="button" (click)="load()">Tentar de novo</button>
+  } @else if (order(); as o) {
+    <header class="head">
+      @if (counterpart(); as person) {
+        <app-avatar class="avatar" [name]="person.name" [photoUrl]="person.photoUrl" />
+      }
+      <div class="identity">
+        <app-status-chip [status]="o.status" [expired]="o.isExpired" />
+        <h1>{{ counterpart()?.name }}</h1>
+        <ul class="facts">
+          <li>
+            <mat-icon>event</mat-icon>
+            <span class="first-upper">{{ day() | date: "EEEE, d 'de' MMMM" }}</span> ·
+            {{ periodLabel(o) }}
+          </li>
+          <li><mat-icon>restaurant</mat-icon>{{ typeLabel(o.serviceType) }}</li>
+          <li><mat-icon>shopping_basket</mat-icon>{{ modeLabel(o.serviceMode) }}</li>
+          <li>
+            <mat-icon>group</mat-icon>{{ o.guestCount }}
+            {{ o.guestCount === 1 ? 'pessoa' : 'pessoas' }}
+          </li>
+        </ul>
+      </div>
+    </header>
+
+    @if (o.isExpired) {
+      <div class="form-alert info" role="status">
+        <mat-icon>event_busy</mat-icon>
+        <span>A data desse pedido já passou. Ele não pode mais seguir em frente.</span>
+      </div>
+    }
+    @if (o.closeReason) {
+      <p class="close-reason">
+        <mat-icon>info</mat-icon>
+        <span><strong>Motivo:</strong> {{ o.closeReason }}</span>
+      </p>
+    }
+
+    <div class="layout">
+      <div class="main">
+        <section class="panel block" aria-labelledby="request-title">
+          <h2 id="request-title">Pedido</h2>
+          <p class="description">{{ o.description }}</p>
+        </section>
+
+        <section class="panel block chat" aria-labelledby="chat-title">
+          <h2 id="chat-title">Conversa</h2>
+          @if (messages().length === 0) {
+            <p class="muted">Nenhuma mensagem ainda. Combine os detalhes por aqui.</p>
+          } @else {
+            <ol class="messages" aria-live="polite">
+              @for (m of messages(); track m.id) {
+                <li [class.mine]="m.authorId === me()">
+                  <span class="bubble">
+                    <small class="author"
+                      >{{ m.authorId === me() ? 'Você' : authorName(m) }} ·
+                      {{ m.sentAt | date: 'dd/MM HH:mm' }}</small
+                    >
+                    <span class="text">{{ m.text }}</span>
+                  </span>
+                </li>
+              }
+            </ol>
+          }
+
+          @if (can('SendMessage')) {
+            <form class="compose" (submit)="$event.preventDefault(); sendMessage()">
+              <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full">
+                <mat-label>Mensagem</mat-label>
+                <textarea
+                  matInput
+                  rows="2"
+                  [formControl]="messageText"
+                  [maxlength]="textMax"
+                  (keydown.enter)="$event.preventDefault(); sendMessage()"
+                ></textarea>
+              </mat-form-field>
+              <button
+                mat-flat-button
+                type="submit"
+                [disabled]="sending() || !messageText.value.trim()"
+              >
+                <mat-icon>send</mat-icon>
+                Enviar
+              </button>
+            </form>
+            @if (messageError()) {
+              <p class="field-error" role="alert">{{ messageError() }}</p>
+            }
+          } @else {
+            <p class="muted fine">Pedido encerrado: a conversa fica só pra leitura.</p>
+          }
+        </section>
+      </div>
+
+      <aside class="side">
+        <section class="panel block" aria-labelledby="proposal-title">
+          <h2 id="proposal-title">Proposta</h2>
+
+          @if (current(); as p) {
+            <dl class="proposal">
+              <div>
+                <dt>Horas de trabalho</dt>
+                <dd class="numeric">{{ p.hours | number: '1.0-1' }} h</dd>
+              </div>
+              <div class="wide">
+                <dt>O que está incluído</dt>
+                <dd>{{ p.ingredients }}</dd>
+              </div>
+              <div>
+                <dt>Valor do serviço</dt>
+                <dd class="numeric">{{ p.servicePrice | currency: 'BRL' }}</dd>
+              </div>
+              @if (isClient()) {
+                <div>
+                  <dt>Taxa de serviço</dt>
+                  <dd class="numeric">{{ p.clientFee | currency: 'BRL' }}</dd>
+                </div>
+                <div class="total">
+                  <dt>Total a pagar</dt>
+                  <dd class="numeric">{{ p.clientTotal | currency: 'BRL' }}</dd>
+                </div>
+              } @else {
+                <div>
+                  <dt>Taxa da plataforma</dt>
+                  <dd class="numeric">- {{ p.professionalFee | currency: 'BRL' }}</dd>
+                </div>
+                <div class="total">
+                  <dt>Você recebe</dt>
+                  <dd class="numeric">{{ p.professionalNet | currency: 'BRL' }}</dd>
+                </div>
+              }
+            </dl>
+            <p class="muted fine">
+              @switch (p.status) {
+                @case ('Pending') {
+                  Enviada em {{ p.sentAt | date: 'dd/MM, HH:mm' }}, esperando a resposta do cliente.
+                }
+                @case ('Accepted') {
+                  Aceita em {{ p.respondedAt | date: 'dd/MM, HH:mm' }}.
+                }
+                @case ('Rejected') {
+                  Recusada pelo cliente.
+                }
+                @case ('Closed') {
+                  Encerrada junto com o pedido.
+                }
+              }
+            </p>
+          } @else {
+            <p class="muted">
+              {{
+                isClient()
+                  ? 'O profissional ainda não mandou a proposta.'
+                  : 'Mande a proposta com as horas, o que está incluído e o valor.'
+              }}
+            </p>
+          }
+
+          @if (previous().length > 0) {
+            <details class="previous">
+              <summary>Propostas anteriores ({{ previous().length }})</summary>
+              <ul>
+                @for (p of previous(); track p.id) {
+                  <li>
+                    {{ p.servicePrice | currency: 'BRL' }} · {{ p.hours | number: '1.0-1' }} h ·
+                    {{ p.status === 'Rejected' ? 'recusada' : 'encerrada' }}
+                  </li>
+                }
+              </ul>
+            </details>
+          }
+
+          @if (can('SendProposal')) {
+            <form
+              class="proposal-form"
+              [formGroup]="proposalForm"
+              (ngSubmit)="sendProposal()"
+              novalidate
+            >
+              <h3>{{ previous().length > 0 || current() ? 'Nova proposta' : 'Sua proposta' }}</h3>
+              <mat-form-field appearance="outline">
+                <mat-label>Horas de trabalho</mat-label>
+                <input
+                  matInput
+                  type="number"
+                  step="0.5"
+                  min="0.5"
+                  max="24"
+                  formControlName="hours"
+                />
+                <mat-error>{{
+                  message(proposalForm.controls.hours, proposalMessages.hours)
+                }}</mat-error>
+              </mat-form-field>
+              <mat-form-field appearance="outline" class="full">
+                <mat-label>O que está incluído</mat-label>
+                <textarea
+                  matInput
+                  rows="3"
+                  formControlName="ingredients"
+                  [maxlength]="textMax"
+                  placeholder="Ingredientes, utensílios, louça, sobremesa..."
+                ></textarea>
+                <mat-error>{{
+                  message(proposalForm.controls.ingredients, proposalMessages.ingredients)
+                }}</mat-error>
+              </mat-form-field>
+              <mat-form-field appearance="outline">
+                <mat-label>Valor do serviço</mat-label>
+                <span matTextPrefix>R$&nbsp;</span>
+                <input matInput appMoneyInput formControlName="servicePrice" placeholder="0,00" />
+                <mat-error>{{
+                  message(proposalForm.controls.servicePrice, proposalMessages.servicePrice)
+                }}</mat-error>
+              </mat-form-field>
+              @if (preview(); as pv) {
+                @if (pv.tooLow) {
+                  <p class="field-error" role="alert">
+                    O valor do serviço deve ser maior que a taxa mínima do profissional ({{
+                      pv.minimum | currency: 'BRL'
+                    }}).
+                  </p>
+                } @else {
+                  <p class="preview" aria-live="polite">
+                    Taxa da plataforma {{ pv.fee | currency: 'BRL' }} ·
+                    <strong>você recebe {{ pv.net | currency: 'BRL' }}</strong>
+                  </p>
+                }
+              }
+              <button mat-flat-button type="submit" [disabled]="busy()">Enviar proposta</button>
+            </form>
+          }
+
+          @if (actionError()) {
+            <div class="form-alert" role="alert">
+              <mat-icon>error</mat-icon>
+              <span>{{ actionError() }}</span>
+            </div>
+          }
+
+          <div class="actions">
+            @if (can('AcceptProposal')) {
+              <button mat-flat-button type="button" [disabled]="busy()" (click)="acceptProposal()">
+                Aceitar proposta
+              </button>
+            }
+            @if (can('RejectProposal')) {
+              <button
+                mat-stroked-button
+                type="button"
+                [disabled]="busy()"
+                (click)="rejectProposal()"
+              >
+                Recusar proposta
+              </button>
+            }
+            @if (can('Pay')) {
+              <!-- Task 15 (Gabriel): turn this button on and call the payment route. -->
+              <button mat-flat-button type="button" class="pay" disabled>
+                <mat-icon>payments</mat-icon>
+                Pagar {{ current()?.clientTotal | currency: 'BRL' }}
+              </button>
+              <p class="muted fine">O pagamento chega na próxima etapa.</p>
+            }
+          </div>
+
+          @if (can('Decline') || can('Cancel')) {
+            @if (confirming(); as kind) {
+              <div class="confirm" role="group" aria-label="Confirmar">
+                <p>
+                  <strong>{{
+                    kind === 'Decline' ? 'Recusar esse pedido?' : 'Cancelar esse pedido?'
+                  }}</strong>
+                  Não dá pra desfazer.
+                </p>
+                <mat-form-field appearance="outline" class="full" subscriptSizing="dynamic">
+                  <mat-label>Motivo (opcional)</mat-label>
+                  <input matInput [formControl]="reason" maxlength="500" />
+                </mat-form-field>
+                <div class="actions">
+                  <button mat-flat-button type="button" [disabled]="busy()" (click)="closeOrder()">
+                    {{ kind === 'Decline' ? 'Recusar pedido' : 'Cancelar pedido' }}
+                  </button>
+                  <button mat-button type="button" (click)="confirming.set(null)">Voltar</button>
+                </div>
+              </div>
+            } @else {
+              <button
+                mat-button
+                type="button"
+                class="danger"
+                (click)="confirmClose(can('Decline') ? 'Decline' : 'Cancel')"
+              >
+                {{ can('Decline') ? 'Recusar pedido' : 'Cancelar pedido' }}
+              </button>
+            }
+          }
+        </section>
+      </aside>
+    </div>
+  } @else {
+    <div class="skeleton" aria-busy="true"></div>
+  }
+</div>
