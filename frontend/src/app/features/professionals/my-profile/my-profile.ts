@@ -22,6 +22,7 @@ import {
 } from '../../../core/professionals/my-profile.models';
 import { ProfessionalsApi } from '../../../core/professionals/professionals.api';
 import { formatMoney, MoneyInput } from '../../../shared/money-input/money-input';
+import { MyAgenda } from './agenda/my-agenda';
 
 /** Same as the API: blank (only spaces) counts as empty. */
 const NOT_BLANK = /\S/;
@@ -40,6 +41,7 @@ const NOT_BLANK = /\S/;
     MatProgressSpinnerModule,
     MatSelectModule,
     MoneyInput,
+    MyAgenda,
   ],
   templateUrl: './my-profile.html',
   styleUrl: './my-profile.scss',

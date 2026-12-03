@@ -54,6 +54,8 @@ async function setup(profile: Profile) {
   http.expectOne('/api/skills').flush(skills);
   http.expectOne({ method: 'GET', url: '/api/professionals/me' }).flush(profile);
   await fixture.whenStable();
+  http.expectOne('/api/professionals/me/available-dates').flush([]);
+  await fixture.whenStable();
 
   const element = fixture.nativeElement as HTMLElement;
   const submit = async () => {
