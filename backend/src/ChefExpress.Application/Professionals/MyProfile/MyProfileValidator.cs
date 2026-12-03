@@ -13,7 +13,10 @@ internal static class MyProfileValidator
     {
         var errors = new Dictionary<string, string[]>();
 
-        if (request.Description?.Trim() is { Length: > ProfessionalProfile.DescriptionMaxLength })
+        var description = request.Description?.Trim();
+        if (string.IsNullOrEmpty(description))
+            errors["description"] = ["Conte um pouco sobre você e o seu trabalho."];
+        else if (description.Length > ProfessionalProfile.DescriptionMaxLength)
             errors["description"] = [$"A descrição deve ter no máximo {ProfessionalProfile.DescriptionMaxLength} caracteres."];
 
         if (request.BasePrice is not { } price)

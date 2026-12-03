@@ -33,7 +33,7 @@ internal sealed class MyProfileService(
                 ["skillIds"] = ["Uma ou mais especialidades não existem. Atualize a página e tente de novo."]
             });
 
-        profile.UpdateDetails(request.Description, request.BasePrice!.Value);
+        profile.UpdateDetails(request.Description!, request.BasePrice!.Value);
         profile.SetSkills(skills);
 
         // Only asks the map service when the address really changed. If it fails, the profile is

@@ -47,3 +47,33 @@ GET {{api}}/api/professionals?latitude=-26.9196&longitude=-49.0658&radiusKm=15&d
 
 ### Perfil público (primeiro resultado da busca acima)
 GET {{api}}/api/professionals/{{search.response.body.items[0].id}}
+
+### Cadastro de um Profissional (pra testar o Meu Perfil)
+# @name registerChef
+POST {{api}}/api/auth/register
+Content-Type: application/json
+
+{
+  "name": "João Churrasqueiro",
+  "email": "joao@example.com",
+  "password": "senhaSegura1",
+  "role": "Professional"
+}
+
+### Meu Perfil: ler (perfil vazio logo depois do cadastro, isComplete = false)
+GET {{api}}/api/professionals/me
+Authorization: Bearer {{registerChef.response.body.accessToken}}
+
+### Meu Perfil: salvar (ids das especialidades vêm do GET /api/skills)
+PUT {{api}}/api/professionals/me
+Authorization: Bearer {{registerChef.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "description": "Churrasco para festas e eventos de até 50 pessoas.",
+  "basePrice": 150.00,
+  "city": "Blumenau",
+  "state": "SC",
+  "neighborhood": "Centro",
+  "skillIds": [2, 4]
+}

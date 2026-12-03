@@ -23,22 +23,18 @@ public sealed class ProfessionalProfileTests
         Assert.Equal(120m, profile.BasePrice);
     }
 
-    [Fact]
-    public void Update_details_turns_blank_description_into_null()
-    {
-        var profile = NewProfile();
-
-        profile.UpdateDetails("   ", 80m);
-
-        Assert.Null(profile.Description);
-    }
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Update_details_rejects_blank_description(string description) =>
+        Assert.Throws<ArgumentException>(() => NewProfile().UpdateDetails(description, 80m));
 
     [Theory]
     [InlineData(0)]
     [InlineData(-10)]
     [InlineData(10_000.01)]
     public void Update_details_rejects_price_out_of_range(decimal price) =>
-        Assert.Throws<ArgumentOutOfRangeException>(() => NewProfile().UpdateDetails(null, price));
+        Assert.Throws<ArgumentOutOfRangeException>(() => NewProfile().UpdateDetails("Churrasco", price));
 
     [Fact]
     public void Update_details_rejects_too_long_description() =>
@@ -67,7 +63,7 @@ public sealed class ProfessionalProfileTests
         Assert.False(profile.IsComplete);
 
         profile.UpdateAddress("Recife", "PE", null);
-        profile.UpdateDetails(null, 100m);
+        profile.UpdateDetails("Churrasco", 100m);
         Assert.False(profile.IsComplete);
 
         profile.SetSkills([Barbecue]);

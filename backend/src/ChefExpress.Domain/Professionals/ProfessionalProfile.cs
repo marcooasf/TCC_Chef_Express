@@ -114,11 +114,12 @@ public sealed class ProfessionalProfile : Entity
         ((url.StartsWith('/') && !url.StartsWith("//", StringComparison.Ordinal)) ||
          (Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps));
 
-    /// <summary>Sets the description (optional, blank becomes null) and the hourly price.</summary>
-    public void UpdateDetails(string? description, decimal basePrice)
+    /// <summary>Sets the description (required) and the hourly price.</summary>
+    public void UpdateDetails(string description, decimal basePrice)
     {
-        description = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
-        if (description is { Length: > DescriptionMaxLength })
+        ArgumentException.ThrowIfNullOrWhiteSpace(description);
+        description = description.Trim();
+        if (description.Length > DescriptionMaxLength)
             throw new ArgumentException($"Description must have at most {DescriptionMaxLength} characters.", nameof(description));
         if (basePrice <= 0 || basePrice > BasePriceMax)
             throw new ArgumentOutOfRangeException(nameof(basePrice), basePrice, $"Base price must be greater than 0 and at most {BasePriceMax}.");

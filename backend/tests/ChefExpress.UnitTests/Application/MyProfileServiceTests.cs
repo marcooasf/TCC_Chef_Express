@@ -101,7 +101,7 @@ public sealed class MyProfileServiceTests
         var result = await _service.UpdateAsync(_chef.Id, new UpdateMyProfileRequest(null, 0m, " ", "XX", null, []));
 
         Assert.Equal(ErrorType.Validation, result.Error!.Type);
-        Assert.Equal(["basePrice", "city", "skillIds", "state"], result.Error.Details!.Keys.Order());
+        Assert.Equal(["basePrice", "city", "description", "skillIds", "state"], result.Error.Details!.Keys.Order());
         Assert.Equal(0, _unitOfWork.SaveCount);
     }
 
