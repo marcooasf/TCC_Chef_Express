@@ -2,6 +2,8 @@
 
 Base: branch `marco/agenda`, com o passo 1 (commit 4c7127c) e o passo 2 (commit 6dbd172) já feitos. 168 testes passando.
 
+> **Atualizado com a reserva por período** ([`docs/reserva-por-periodo/plano.md`](../reserva-por-periodo/plano.md)): a reserva deixou de travar o dia inteiro e passou a travar só o período do pedido. O texto e o código abaixo já estão com a regra nova (`BookedPeriods` no lugar do `IsBooked`).
+
 ## O que já está pronto e só falta ligar
 
 | Peça | Onde está |
@@ -42,7 +44,7 @@ namespace ChefExpress.Api.Controllers;
 [Authorize(Roles = nameof(UserRole.Professional))]
 public sealed class MyAgendaController(IMyAgendaService agenda) : ControllerBase
 {
-    /// <summary>Dias livres do Profissional logado, de hoje em diante, com os períodos. Dias reservados vêm marcados.</summary>
+    /// <summary>Dias do Profissional logado, de hoje em diante, com os períodos. Os períodos reservados vêm em bookedPeriods.</summary>
     [HttpGet]
     [ProducesResponseType<IReadOnlyList<AvailableDateResponse>>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -77,7 +79,7 @@ public sealed class MyAgendaController(IMyAgendaService agenda) : ControllerBase
         return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result.Error);
     }
 
-    /// <summary>Tira o dia da agenda. Dia reservado não pode ser removido.</summary>
+    /// <summary>Tira o dia da agenda. Dia com período reservado não pode ser removido.</summary>
     [HttpDelete("{date}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -122,7 +124,7 @@ Content-Type: application/json
   "password": "Senha123"
 }
 
-### Agenda: listar (de hoje em diante, reservados marcados com isBooked)
+### Agenda: listar (de hoje em diante, períodos reservados em bookedPeriods)
 GET {{api}}/api/professionals/me/available-dates
 Authorization: Bearer {{loginChef.response.body.accessToken}}
 
@@ -162,7 +164,7 @@ Com a API em desenvolvimento (o seeder cria as contas de teste). Roteiro, com o 
 | 5 | `PUT` daqui a 30 dias com `["Evening","Morning"]` | 200, `periods: ["Morning","Evening"]`; aparece no `GET` |
 | 6 | `PUT` do mesmo dia com `["Afternoon"]` | 200, só tarde; no banco continua uma linha só pra esse dia |
 | 7 | `PUT` de ontem, de hoje + 6 meses + 1 dia, e com `periods: []` | 400 com a mensagem certa em `date` ou `periods` |
-| 8 | `PUT` e `DELETE` num dia reservado da Lúcia (`chef.ocupado`) | 409, "Esse dia já está reservado..." |
+| 8 | `PUT` tirando um período reservado e `DELETE` num dia reservado da Lúcia (`chef.ocupado`) | 409, "A manhã já está reservada..." e "Esse dia tem período reservado..." |
 | 9 | `DELETE` do dia do item 5 | 204; a linha sumiu da tabela `available_dates` |
 | 10 | `DELETE` do mesmo dia de novo | 404, "Esse dia não está na sua agenda." |
 | 11 | Busca pública com `date` = dia do item 5 (antes do item 9) | a Ana aparece; depois do `DELETE`, não aparece mais |

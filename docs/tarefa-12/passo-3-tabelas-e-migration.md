@@ -48,7 +48,7 @@ internal sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
 
         // "Meus pedidos" do cliente, mais recentes primeiro.
         builder.HasIndex(o => new { o.ClientId, o.CreatedAt });
-        // Pedidos do chef e "outros pedidos do mesmo dia" (tarefa 15).
+        // Pedidos do chef e "outros pedidos do mesmo dia e período" (tarefa 15).
         builder.HasIndex(o => new { o.ProfessionalProfileId, o.Date });
         builder.HasIndex(o => o.Status);
     }
@@ -155,4 +155,4 @@ No fim, dentro da pasta `backend`: `dotnet test` e `dotnet format --verify-no-ch
 - Migration `AddOrders` criada com `dotnet ef`; ela só cria as três tabelas novas. O `has-pending-model-changes` confirma que o modelo e a migration batem.
 - 186 testes passando (2 novos), `dotnet format` ok.
 - Aplicada no MariaDB de desenvolvimento. `SHOW CREATE TABLE` confere colunas, índices e chaves.
-- Gravado e lido de verdade, com a Carla e a Ana das contas de teste: pedido, duas mensagens, proposta recusada, segunda proposta aceita (percentual de 2,75% guardado com as 4 casas), datas voltando em UTC. Apagar o pedido apagou as mensagens e as propostas junto. O pedido de teste foi apagado no fim, e nenhum dia da agenda da Ana ficou reservado (o teste parou antes do pagamento).
+- Gravado e lido de verdade, com a Carla e a Ana das contas de teste: pedido, duas mensagens, proposta recusada, segunda proposta aceita (percentual de 2,75% guardado com as 4 casas), datas voltando em UTC. Apagar o pedido apagou as mensagens e as propostas junto. O pedido de teste foi apagado no fim, e nenhum período da agenda da Ana ficou reservado (o teste parou antes do pagamento).

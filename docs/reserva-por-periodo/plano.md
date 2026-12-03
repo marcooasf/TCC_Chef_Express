@@ -227,10 +227,15 @@ Não mudam: a API passa a mandar só os períodos livres, e as telas já mostram
 
 **No fim**, como você pediu: `dotnet test` e `dotnet format --verify-no-changes ...` na pasta `backend`; `npx prettier --check src --end-of-line auto`, `npx ng build --configuration production` e `npx ng test --watch=false` na pasta `frontend`.
 
-## Pra você decidir
+## Decisões
 
-1. Os três ajustes da seção 1 (reservado sempre dentro do oferecido; XOR na busca; `IsFullyBooked` e `HasBookings` no lugar do `IsBooked`) estão bons?
-2. Mudar a Ana (manhã do dia 10 reservada) pra ter o cenário de teste, ou prefere uma conta de teste nova só pra isso?
-3. Nos docs antigos das tarefas 7 e 8, só o aviso no topo, sem reescrever o código, está bom?
+- Os três ajustes da seção 1 estão aprovados (reservado sempre dentro do oferecido; XOR na busca; `IsFullyBooked` e `HasBookings` no lugar do `IsBooked`).
+- O cenário de teste é a Ana, com a manhã do dia 10 reservada.
+- Os docs antigos das tarefas 7, 8 e 12 foram reescritos com o código novo (com um aviso no topo de cada um), pra não ficarem confusos.
 
-Com o ok, eu faço em três commits (backend, frontend, docs) e rodo todas as verificações no fim.
+## Resultado
+
+- **Backend:** 192 testes passando, `dotnet format` ok, `has-pending-model-changes` sem diferenças.
+- **Migration aplicada no MariaDB de desenvolvimento:** os 6 dias que estavam reservados (Bruno e Lúcia) viraram `BookedPeriods = Periods`. O índice `(Date, IsBooked)` saiu e entrou o de `Date`.
+- **Testado com a API nova e a Ana (manhã do dia 10 reservada):** a busca no dia 10 de manhã não acha a Ana; de noite e sem período acha, com `["Afternoon","Evening"]`; o perfil público mostra só tarde e noite; a Lúcia (tudo reservado) continua fora da busca; a agenda mostra `bookedPeriods: ["Morning"]`; tirar a tarde funciona; tirar a manhã dá 409 "A manhã já está reservada e não pode ser tirada."; apagar o dia dá 409. O dia 10 voltou ao estado do seeder no fim.
+- **Frontend:** 53 testes passando, Prettier ok (`--end-of-line auto`), build de produção sem avisos.

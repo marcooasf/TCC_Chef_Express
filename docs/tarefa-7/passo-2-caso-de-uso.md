@@ -2,6 +2,8 @@
 
 Base: branch `marco/agenda`, com o passo 1 já feito (commit 4c7127c). 152 testes passando.
 
+> **Atualizado com a reserva por período** ([`docs/reserva-por-periodo/plano.md`](../reserva-por-periodo/plano.md)): a reserva deixou de travar o dia inteiro e passou a travar só o período do pedido. O texto e o código abaixo já estão com a regra nova (`BookedPeriods` no lugar do `IsBooked`).
+
 ## O que entra neste passo
 
 Arquivos novos numa pasta nova, `backend/src/ChefExpress.Application/Professionals/MyAgenda/`, com a mesma estrutura do "Meu Perfil" da tarefa 6:
@@ -31,12 +33,12 @@ public sealed record SetAvailableDateRequest(IReadOnlyList<DayPeriods>? Periods)
 // Um dia da agenda, do jeito que a tela recebe.
 public sealed record AvailableDateResponse(
     DateOnly Date,
-    IReadOnlyList<DayPeriods> Periods,   // ex: ["Morning", "Evening"], sempre em ordem do dia
-    bool IsBooked)                       // true = ocupado: a tela mostra, mas não deixa mexer
+    IReadOnlyList<DayPeriods> Periods,         // todos os oferecidos, reservados incluídos, ex: ["Morning", "Evening"]
+    IReadOnlyList<DayPeriods> BookedPeriods)   // os já pagos, ex: ["Morning"]: a tela mostra travados
 {
     // O Split() do Gabriel transforma as flags em lista, na ordem manhã, tarde, noite.
     public static AvailableDateResponse From(AvailableDate day) =>
-        new(day.Date, day.Periods.Split(), day.IsBooked);
+        new(day.Date, day.Periods.Split(), day.BookedPeriods.Split());
 }
 ```
 
@@ -47,11 +49,15 @@ Arquivo: `AgendaErrors.cs`. Mesmo jeito do `ProfessionalErrors` do Gabriel.
 ```csharp
 public static class AgendaErrors
 {
-    // 409: o dia existe, mas já tem pedido pago pra ele.
+    // 409 no DELETE: o dia tem algum período com pedido pago.
     public static readonly Error DateBooked = new(
         "Agenda.DateBooked",
-        "Esse dia já está reservado e não pode ser alterado nem removido.",
+        "Esse dia tem período reservado e não pode ser removido. Você pode tirar só os períodos livres.",
         ErrorType.Conflict);
+
+    // 409 no PUT: a lista nova deixou de fora um período reservado.
+    // Ex.: "A manhã já está reservada e não pode ser tirada." / "A manhã e a noite já estão reservadas e não podem ser tiradas."
+    public static Error PeriodBooked(DayPeriods periods) { ... }
 
     // 404: tentou remover um dia que não está na agenda.
     public static readonly Error DateNotFound = new(
@@ -61,7 +67,7 @@ public static class AgendaErrors
 }
 ```
 
-Esses dois não são "erro de campo" (o que a pessoa digitou está certo, o problema é o estado do dia), então voltam como mensagem geral, igual ao "Profissional não encontrado". O campo `code` da resposta (`Agenda.DateBooked`) deixa a tela tratar cada caso, por exemplo atualizando o calendário.
+Esses dois não são "erro de campo" (o que a pessoa digitou está certo, o problema é o estado do dia), então voltam como mensagem geral, igual ao "Profissional não encontrado". O campo `code` da resposta (`Agenda.DateBooked`, `Agenda.PeriodBooked`) deixa a tela tratar cada caso, por exemplo atualizando o calendário.
 
 ### 3. Validação com mensagem em português
 
@@ -152,7 +158,7 @@ internal sealed class MyAgendaService(
     IUnitOfWork unitOfWork,
     TimeProvider clock) : IMyAgendaService       // o mesmo TimeProvider que a busca do Gabriel usa
 {
-    // GET: dias de hoje em diante, em ordem de data. Os reservados vêm junto, marcados.
+    // GET: dias de hoje em diante, em ordem de data. Os períodos reservados vêm marcados em BookedPeriods.
     public async Task<Result<IReadOnlyList<AvailableDateResponse>>> ListAsync(
         Guid userId, CancellationToken cancellationToken = default)
     {
@@ -182,14 +188,15 @@ internal sealed class MyAgendaService(
         if (profile is null)
             return ProfessionalErrors.NotFound;
 
-        // 3. Dia reservado: responde 409 com a mensagem em português,
-        //    antes de chegar na trava do Domain (que lançaria exceção).
-        if (profile.FindAvailableDate(date) is { IsBooked: true })
-            return AgendaErrors.DateBooked;
-
-        // 4. Junta a lista numa flag só: ["Morning", "Evening"] vira Morning | Evening.
+        // 3. Junta a lista numa flag só: ["Morning", "Evening"] vira Morning | Evening.
         //    Período repetido não atrapalha: Morning | Morning continua Morning.
         var periods = request.Periods!.Aggregate(DayPeriods.None, (all, p) => all | p);
+
+        // 4. Período reservado tem que continuar na lista: responde 409 com a mensagem em português,
+        //    antes de chegar na trava do Domain (que lançaria exceção). Os livres podem mudar à vontade.
+        var removed = (profile.FindAvailableDate(date)?.BookedPeriods ?? DayPeriods.None) & ~periods;
+        if (removed != DayPeriods.None)
+            return AgendaErrors.PeriodBooked(removed);
 
         var day = profile.SetAvailableDate(date, periods);
         await unitOfWork.SaveChangesAsync(cancellationToken);
@@ -209,7 +216,8 @@ internal sealed class MyAgendaService(
         if (profile is null)
             return ProfessionalErrors.NotFound;
 
-        if (profile.FindAvailableDate(date) is { IsBooked: true })
+        // Qualquer período reservado impede apagar o dia.
+        if (profile.FindAvailableDate(date) is { HasBookings: true })
             return AgendaErrors.DateBooked;
 
         if (!profile.RemoveAvailableDate(date))
@@ -237,7 +245,7 @@ Arquivo novo: `backend/tests/ChefExpress.UnitTests/Application/MyAgendaServiceTe
 
 | Teste | O que confere |
 |---|---|
-| `List_returns_days_in_date_order_with_booked_ones_marked` | Lista em ordem de data, com o reservado marcado como `IsBooked` |
+| `List_returns_days_in_date_order_with_booked_periods_marked` | Lista em ordem de data, com os períodos reservados em `BookedPeriods` |
 | `List_for_a_user_without_profile_is_not_found` | Usuário sem perfil recebe 404 |
 | `Set_adds_a_day_and_saves` | Dia novo entra com os períodos em ordem (`["Morning","Evening"]`) e salva |
 | `Set_twice_changes_the_periods_without_a_second_day` | Mandar o mesmo dia de novo só troca os períodos |
@@ -245,10 +253,11 @@ Arquivo novo: `backend/tests/ChefExpress.UnitTests/Application/MyAgendaServiceTe
 | `Past_date_is_a_validation_error` | Ontem dá erro em `date` e não salva |
 | `Date_after_six_months_is_a_validation_error` | Hoje + 6 meses passa, um dia depois não |
 | `Missing_or_invalid_periods_are_validation_errors` | Lista vazia, null e "All" dão erro em `periods` |
-| `Booked_day_cannot_change` | Dia reservado dá 409 e não salva |
+| `Free_periods_of_a_day_with_a_booking_can_change` | Com a manhã reservada, trocar a tarde e a noite funciona |
+| `Booked_periods_cannot_be_taken_out` | Tirar um período reservado dá 409 `Agenda.PeriodBooked`, com a mensagem certa pra um e pra dois períodos |
 | `Remove_takes_the_day_out` | Remove e salva |
 | `Removing_a_day_not_in_the_agenda_is_not_found` | 404 e não salva |
-| `Booked_day_cannot_be_removed` | 409 e não salva |
+| `Day_with_a_booked_period_cannot_be_removed` | 409 e não salva |
 | `Removing_a_past_date_is_a_validation_error` | Ontem dá erro em `date` |
 
 ## Uma limitação que já existia

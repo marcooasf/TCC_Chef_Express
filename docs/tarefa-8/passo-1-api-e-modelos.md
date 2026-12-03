@@ -7,6 +7,8 @@ Histórias 2 e 3: o chef edita descrição, valor da hora, cidade, UF, bairro e 
 Base: main atualizada (commit da06e4f, já com as tarefas 6 e 7 dos PRs #9 e #10).
 Branch de trabalho: `marco/tela-meu-perfil`.
 
+> **Atualizado com a reserva por período** ([`docs/reserva-por-periodo/plano.md`](../reserva-por-periodo/plano.md)): a reserva deixou de travar o dia inteiro e passou a travar só o período do pedido. O texto e o código abaixo já estão com a regra nova (`bookedPeriods` no lugar do `isBooked`).
+
 ## Antes de começar: o que já existe no frontend
 
 O Gabriel deixou muita coisa pronta nas telas de busca e de perfil público. A ideia é reaproveitar tudo isso, e não criar de novo:
@@ -106,10 +108,10 @@ export interface UpdateMyProfileRequest {
 export interface AgendaDay {
   /** yyyy-MM-dd */
   date: string;
-  /** In day order (Morning, Afternoon, Evening). */
+  /** Periods offered, booked ones included, in day order (Morning, Afternoon, Evening). */
   periods: DayPeriod[];
-  /** Booked by a paid order: shown, but cannot change. */
-  isBooked: boolean;
+  /** Periods already paid for: shown locked, they cannot be taken out. The rest of the day stays free. */
+  bookedPeriods: DayPeriod[];
 }
 
 /** Same rules as the API (ProfessionalProfile and MyAgendaValidator). */

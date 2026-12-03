@@ -7,11 +7,11 @@ Resumo pra quem for continuar a tarefa 7 (rotas da agenda de datas livres). Resp
 Os três passos estão prontos. Falta só o PR da `marco/agenda` pra main ser revisado e entrar.
 
 - Branch: `marco/agenda`, criada a partir da main já com a tarefa 6 (PR #9).
-- Passo 1 (Domain) feito: `SetAvailableDate`, `RemoveAvailableDate` e `FindAvailableDate` no `ProfessionalProfile`, com a trava de dia reservado. Detalhes em `passo-1-regras-da-agenda.md`.
+- Passo 1 (Domain) feito: `SetAvailableDate`, `RemoveAvailableDate` e `FindAvailableDate` no `ProfessionalProfile`, com a trava de período reservado (reserva por período, veja `docs/reserva-por-periodo/plano.md`). Detalhes em `passo-1-regras-da-agenda.md`.
 - Passo 2 (Application e Infrastructure) feito: `MyAgendaDtos`, `MyAgendaValidator`, `MyAgendaService`, `AgendaErrors` e `GetWithAgendaByUserIdAsync` no repositório. Detalhes em `passo-2-caso-de-uso.md`.
 - Passo 3 (Api) feito: `MyAgendaController` com `GET`, `PUT /{date}` e `DELETE /{date}` em `/api/professionals/me/available-dates`, exemplos no `ChefExpress.Api.http` e README atualizado. Detalhes em `passo-3-rotas.md`.
 - 168 testes passando, `dotnet format` ok.
-- Testado de verdade no MariaDB com as contas de teste: 401, 403, lista vazia do Tiago, dia novo e troca de períodos (uma linha só no banco), datas fora do prazo, 409 nos dias reservados da Lúcia, `DELETE` apagando a linha, e a busca pública mostrando e deixando de mostrar a Ana no dia certo.
+- Testado de verdade no MariaDB com as contas de teste: 401, 403, lista vazia do Tiago, dia novo e troca de períodos (uma linha só no banco), datas fora do prazo, 409 nos dias reservados da Lúcia (na época, a reserva era do dia inteiro), `DELETE` apagando a linha, e a busca pública mostrando e deixando de mostrar a Ana no dia certo.
 
 ## Decisões do grupo
 
@@ -25,7 +25,7 @@ Os três passos estão prontos. Falta só o PR da `marco/agenda` pra main ser re
 - Marcar vários dias de uma vez (por exemplo, "todos os sábados de janeiro"), quando a tela da tarefa 8 precisar.
 - Testes de integração da API, que testariam os controllers de ponta a ponta (vale pra tarefa 6 também).
 - Data em formato errado na rota ou período escrito errado (`"Noite"`) recebem o 400 padrão do ASP.NET, em inglês. A tela não manda isso, mas dá pra traduzir pra API inteira numa tarefa separada.
-- Quando a tarefa 15 (pagamento e reserva da data) chegar, ela usa o `Book()` do `AvailableDate`. Um dia reservado já fica travado pelas rotas da agenda.
+- Quando a tarefa 15 (pagamento e reserva) chegar, ela usa o `Order.ConfirmPayment`, que chama o `Book(período)` do `AvailableDate`. A reserva é por período: o período reservado fica travado pelas rotas da agenda, e o resto do dia continua livre.
 
 ## Combinados do grupo
 

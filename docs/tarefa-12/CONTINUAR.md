@@ -25,7 +25,7 @@ Os três passos estão prontos.
 
 ## Pro Gabriel (tarefas 15 e 16)
 
-- **Pagamento (15):** `order.CanPay(today)` e depois `order.ConfirmPayment(dia, today)`, que reserva o dia (`AvailableDate.Book()`). Depois, cancelar os outros pedidos abertos do mesmo chef no mesmo dia com `order.Cancel("Outro cliente reservou esse dia.")`. O índice `(ProfessionalProfileId, Date)` existe pra essa busca.
+- **Pagamento (15):** `order.CanPay(today)` e depois `order.ConfirmPayment(dia, today)`, que reserva **só o período do pedido** (`AvailableDate.Book(order.Period)`; reserva por período, veja `docs/reserva-por-periodo/plano.md`). Depois, cancelar os outros pedidos abertos que disputam o mesmo dia e período (`order.CompetesWith(outro)`) com `outro.Cancel("Outro cliente reservou esse período.")`. Pedidos pra outros períodos do mesmo dia continuam abertos. O índice `(ProfessionalProfileId, Date)` existe pra essa busca.
 - **Conclusão (16):** `CanMarkDelivered(today)` e `MarkDelivered(today)` pro chef (a partir do dia do pedido); `CanComplete` e `Complete()` pro cliente. A avaliação só depois de `Completed`.
 - O "hoje" é sempre o `clock.Today()` (horário de Brasília), como na busca.
 

@@ -1,5 +1,7 @@
 # Tarefa 12, passo 2: o pedido no Domain
 
+> **Atualizado com a reserva por período** ([`docs/reserva-por-periodo/plano.md`](../reserva-por-periodo/plano.md)): o pagamento reserva só o período do pedido (manhã, tarde ou noite), e não mais o dia inteiro. O texto e o código abaixo já estão com a regra nova.
+
 Base: branch `marco/pedidos`. O passo 1 (status e tabelas) está aprovado, com as decisões registradas no fim dele.
 
 ## O que entra neste passo
@@ -27,7 +29,7 @@ public enum OrderStatus
     AwaitingProposal, // Aguardando proposta
     ProposalSent,     // Proposta enviada
     AwaitingPayment,  // Aguardando pagamento
-    Confirmed,        // Confirmado: pago e com o dia reservado
+    Confirmed,        // Confirmado: pago e com o período reservado
     Delivered,        // Realizado, aguardando o cliente
     Completed,        // Concluído (final)
     Declined,         // Recusado pelo profissional (final)
@@ -70,7 +72,7 @@ Assim o passo 2 não precisa saber calcular a taxa: a tarefa 13 calcula (com os 
 
 ## 3. O pedido
 
-Arquivo: `Order.cs`. Mesma ideia do `ProfessionalProfile`: tudo com `private set`, e cada mudança passa por um método que confere a regra. Os métodos lançam exceção quando a mudança não é permitida, porque isso é **erro de programação**. Nas tarefas 13, 15 e 16, os services conferem antes (com `CanX`) e devolvem um erro em português (400 ou 409), igual fiz na agenda com o dia reservado.
+Arquivo: `Order.cs`. Mesma ideia do `ProfessionalProfile`: tudo com `private set`, e cada mudança passa por um método que confere a regra. Os métodos lançam exceção quando a mudança não é permitida, porque isso é **erro de programação**. Nas tarefas 13, 15 e 16, os services conferem antes (com `CanX`) e devolvem um erro em português (400 ou 409), igual fiz na agenda com o período reservado.
 
 ### Criar
 
@@ -81,7 +83,7 @@ public const int CloseReasonMaxLength = 500;
 
 /// <summary>
 /// A client asks a professional for a free day and period (story 5).
-/// The professional's agenda must be loaded: the day has to be free (not booked) in that period.
+/// The professional's agenda must be loaded: that period of the day has to be offered and not booked.
 /// </summary>
 public static Order Create(
     User client, ProfessionalProfile professional, DateOnly date, DayPeriods period,
@@ -96,9 +98,9 @@ public static Order Create(
     if (period is not (DayPeriods.Morning or DayPeriods.Afternoon or DayPeriods.Evening))
         throw new ArgumentException("Choose a single period.", nameof(period));
 
-    // História 5: só entre os dias livres do chef.
-    var day = professional.FindAvailableDate(date);
-    if (day is null || day.IsBooked || !day.Periods.HasFlag(period))
+    // História 5: só nos períodos livres do chef. A reserva é por período: com a manhã reservada,
+    // a tarde e a noite do mesmo dia continuam livres.
+    if (!IsFree(professional, date, period))
         throw new InvalidOperationException($"The professional is not free on {date} ({period}).");
 
     if (guestCount is < 1 or > MaxGuests)
@@ -161,16 +163,25 @@ public void RejectProposal()
     SetStatus(OrderStatus.AwaitingProposal); // o chef pode mandar outra
 }
 
-// Tarefa 15: pagamento simulado. Reserva o dia na agenda do chef.
+// Tarefa 15: pagamento simulado. Reserva só o período do pedido na agenda do chef.
 public void ConfirmPayment(AvailableDate day, DateOnly today)
 {
     EnsureStatus(OrderStatus.AwaitingPayment);
     EnsureNotExpired(today);
     if (day.ProfessionalProfileId != ProfessionalProfileId || day.Date != Date)
         throw new ArgumentException("This is not the day of the order.", nameof(day));
-    day.Book();               // do Gabriel: lança erro se o dia já estiver reservado
+    day.Book(Period);         // lança erro se esse período já estiver reservado
     SetStatus(OrderStatus.Confirmed);
 }
+
+// Tarefa 15: mesmo chef, mesmo dia e mesmo período. Só um deles pode ser pago; depois do pagamento,
+// o service cancela os outros pedidos abertos que "competem" com o pago.
+public bool CompetesWith(Order other) =>
+    other.Id != Id && other.ProfessionalProfileId == ProfessionalProfileId && other.Date == Date && other.Period == Period;
+
+/// <summary>The day is in the professional's agenda and that period is offered and not booked.</summary>
+public static bool IsFree(ProfessionalProfile professional, DateOnly date, DayPeriods period) =>
+    professional.FindAvailableDate(date) is { } day && day.FreePeriods.HasFlag(period);
 
 // Tarefa 16: o chef marca como realizado, a partir do dia do pedido.
 public void MarkDelivered(DateOnly today)
@@ -191,8 +202,8 @@ public void Complete()
 // Tarefa 13: o chef recusa, com proposta enviada ou não.
 public void Decline(string? reason) => Close(OrderStatus.Declined, reason, OrderStatus.AwaitingProposal, OrderStatus.ProposalSent);
 
-// Tarefa 13: o cliente desiste antes de pagar. Tarefa 15: cancelamento automático quando outro cliente pagou o mesmo dia
-// (o service passa o motivo, ex.: "Outro cliente reservou esse dia.").
+// Tarefa 13: o cliente desiste antes de pagar. Tarefa 15: cancelamento automático quando outro cliente pagou o mesmo
+// dia e período (o service passa o motivo, ex.: "Outro cliente reservou esse período.").
 public void Cancel(string? reason) => Close(OrderStatus.Cancelled, reason,
     OrderStatus.AwaitingProposal, OrderStatus.ProposalSent, OrderStatus.AwaitingPayment);
 
@@ -303,16 +314,18 @@ Arquivo novo: `backend/tests/ChefExpress.UnitTests/Domain/OrderTests.cs`. Sem ba
 | Teste | O que confere |
 |---|---|
 | `Create_starts_awaiting_proposal` | Pedido novo com os dados certos e status `AwaitingProposal` |
-| `Create_requires_a_free_day_and_period` | Dia fora da agenda, dia reservado e período não livre dão erro |
+| `Create_requires_a_free_day_and_period` | Dia fora da agenda, período não oferecido e período reservado dão erro; outro período do mesmo dia continua podendo |
 | `Create_rejects_past_date_several_periods_and_bad_guest_count` | Data passada, "manhã e noite" juntos, 0 e 501 pessoas |
 | `Only_clients_place_orders` | Um Profissional não cria pedido |
-| `Full_flow_reaches_completed` | Proposta, aceite, pagamento (reserva o dia), realizado e concluído |
+| `Full_flow_reaches_completed` | Proposta, aceite, pagamento (reserva só o período do pedido), realizado e concluído |
 | `Rejected_proposal_goes_back_and_a_new_one_can_be_sent` | Recusar volta pra `AwaitingProposal`, a recusada fica `Rejected`, a nova fica `Pending` |
 | `Decline_and_cancel_close_the_open_proposal` | Recusar ou cancelar com proposta em aberto deixa a proposta `Closed` |
 | `Wrong_status_is_refused` | Exemplos: aceitar sem proposta, pagar sem aceitar, concluir sem realizado, cancelar depois de pagar |
 | `Expired_order_cannot_move_forward` | Data passada: não aceita proposta, aceite nem pagamento; cancelar ainda pode |
 | `Cannot_mark_delivered_before_the_day` | Realizado só a partir do dia do pedido |
-| `Pay_books_the_day_and_refuses_a_day_already_booked` | Pagar reserva o dia; se o dia já estiver reservado, dá erro |
+| `Pay_books_the_day_and_refuses_a_day_already_booked` | Dois pedidos no mesmo período: o segundo pagamento dá erro |
+| `Orders_for_different_periods_of_the_same_day_can_both_be_paid` | Tarde e noite do mesmo dia: os dois pagam, e o dia fica todo reservado |
+| `Only_orders_for_the_same_day_and_period_compete` | `CompetesWith` só junta pedidos do mesmo dia e período |
 | `Only_participants_write_while_open` | Cliente e chef escrevem; outra pessoa não; pedido fechado não aceita mensagem |
 | `Proposal_values_are_checked` | Horas 0, 4,3 e 25; valor 0; ingredientes vazio |
 

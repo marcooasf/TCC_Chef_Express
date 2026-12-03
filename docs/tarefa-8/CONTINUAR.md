@@ -9,7 +9,7 @@ Os três passos estão prontos. Falta só o PR da `marco/tela-meu-perfil` pra ma
 - Branch: `marco/tela-meu-perfil`, criada a partir da main já com as tarefas 6 e 7 (PRs #9 e #10).
 - Passo 1 feito: `MyProfileApi` e os modelos em `core/professionals`. Detalhes em `passo-1-api-e-modelos.md`.
 - Passo 2 feito: a tela do perfil (`features/professionals/my-profile`), com erros por campo, avisos de busca e de mapa, e a rota `meu-perfil` apontando pra ela. Detalhes em `passo-2-tela-do-perfil.md`.
-- Passo 3 feito: a agenda (`my-profile/agenda`), com calendário de hoje até 6 meses, períodos por dia e dia reservado travado. Detalhes em `passo-3-agenda.md`.
+- Passo 3 feito: a agenda (`my-profile/agenda`), com calendário de hoje até 6 meses, períodos por dia e período reservado travado (reserva por período, veja `docs/reserva-por-periodo/plano.md`). Detalhes em `passo-3-agenda.md`.
 - 52 testes passando no frontend, build de produção e Prettier ok.
 - Conferido no navegador com a API e o banco de desenvolvimento.
 
@@ -19,7 +19,7 @@ Os três passos estão prontos. Falta só o PR da `marco/tela-meu-perfil` pra ma
 - O perfil salva o formulário inteiro; a agenda salva dia por dia.
 - Especialidades em chips.
 - Dia novo na agenda vem sem período marcado.
-- Dia reservado aparece cinza e riscado.
+- Dia todo reservado aparece cinza e riscado; dia com só parte reservada ganha um contorno, e o período reservado fica travado no painel.
 
 ## O que ficou pra depois
 
