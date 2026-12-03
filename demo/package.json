@@ -1,0 +1,13 @@
+{
+  "name": "chefexpress-demo",
+  "private": true,
+  "type": "module",
+  "description": "Roteiro da apresentação: o Playwright usa o site sozinho enquanto a dupla narra (Enter avança).",
+  "scripts": {
+    "demo": "node demo.mjs",
+    "demo:video": "node demo.mjs --video"
+  },
+  "devDependencies": {
+    "playwright": "^1.65.2"
+  }
+}
