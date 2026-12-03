@@ -286,7 +286,8 @@ Rotas só para Profissional logado (sem token: 401; Cliente: 403). O usuário ve
 - `DELETE /api/professionals/me/available-dates/2026-12-20`: tira o dia (204).
 - Erros (campo `code`): `Validation` (400, com `errors` por campo, em português), `Agenda.DateBooked` (409: dia
   reservado não pode ser alterado nem removido), `Agenda.DateNotFound` (404: o dia não está na agenda).
-- O passo a passo de cada tarefa, com o código comentado, está em `docs/tarefa-6` e `docs/tarefa-7`.
+- A tela que usa essas rotas é a `/meu-perfil` do Angular (tarefa 8): formulário do perfil e calendário da agenda.
+- O passo a passo de cada tarefa, com o código comentado, está em `docs/tarefa-6`, `docs/tarefa-7` e `docs/tarefa-8`.
 
 Exemplos prontos em `backend/src/ChefExpress.Api/ChefExpress.Api.http`.
 
@@ -314,7 +315,7 @@ geolocalização, que é a base da busca.
 |----|---------------------------------------------------|-------|-------------|--------|
 | 6  | Rotas de perfil e habilidades (C#)                | 2h    | Marco       | ✅     |
 | 7  | Rotas da agenda de datas livres (C#)              | 2h    | Marco       | ✅     |
-| 8  | Tela "Meu perfil e agenda" (Angular)              | 3h    | Marco       | ⏳     |
+| 8  | Tela "Meu perfil e agenda" (Angular)              | 3h    | Marco       | ✅     |
 | 9  | Busca com filtros combinados (C# + MariaDB)       | 3h    | Gabriel     | ✅     |
 | 10 | Tela de busca de profissionais (Angular)          | 3h    | Gabriel     | ✅     |
 | 11 | Tela do perfil público do profissional (Angular)  | 2h    | Gabriel     | ✅     |
