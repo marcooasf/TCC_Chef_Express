@@ -36,6 +36,7 @@ import { periodOption } from '../../../core/professionals/day-periods';
 import { MoneyInput } from '../../../shared/money-input/money-input';
 import { Avatar } from '../../../shared/avatar/avatar';
 import { StatusChip } from '../status-chip/status-chip';
+import { Stars } from '../../../shared/stars/stars';
 
 /** The order and the conversation are fetched again every 15 s while the screen is open (no WebSocket). */
 export const POLL_MS = 15_000;
@@ -54,7 +55,7 @@ type CloseKind = 'Decline' | 'Cancel';
 
 /**
  * The order screen (task 14): details, proposal, conversation and the buttons the logged-in user can use now
- * (the API's "actions"). Each side sees only their own fee. Paying is task 15: its button is in place, turned off.
+ * (the API's "actions"). Each side sees only their own fee. Paying (simulated) is task 15.
  */
 @Component({
   selector: 'app-order-detail',
@@ -67,6 +68,7 @@ type CloseKind = 'Decline' | 'Cancel';
     Avatar,
     MoneyInput,
     StatusChip,
+    Stars,
     MatButtonModule,
     MatFormFieldModule,
     MatIconModule,
@@ -92,6 +94,14 @@ export class OrderDetail {
   protected readonly busy = signal(false);
   protected readonly actionError = signal('');
   protected readonly confirming = signal<CloseKind | null>(null);
+  /** Task 16: the client's rating (1 to 5) and comment, before sending. */
+  protected readonly rating = signal(0);
+  protected readonly reviewComment = new FormControl('', {
+    nonNullable: true,
+    validators: Validators.maxLength(1000),
+  });
+  /** The client opened the payment confirmation (task 15). */
+  protected readonly confirmingPayment = signal(false);
   protected readonly reason = new FormControl('', {
     nonNullable: true,
     validators: Validators.maxLength(REASON_MAX),
@@ -240,6 +250,25 @@ export class OrderDetail {
       () => this.proposalForm.reset(),
       (apiError) => applyServerErrors(this.proposalForm, apiError),
     );
+  }
+
+  /** Task 15: simulated payment. Books the order's period; a 409 means it is no longer free (or already paid). */
+  protected pay(): void {
+    this.run(this.api.pay(this.id()), () => this.confirmingPayment.set(false));
+  }
+
+  protected markDelivered(): void {
+    this.run(this.api.markDelivered(this.id()));
+  }
+
+  protected complete(): void {
+    this.run(this.api.complete(this.id()));
+  }
+
+  protected sendReview(): void {
+    if (this.rating() < 1 || this.reviewComment.invalid) return;
+    const comment = this.reviewComment.value.trim() || null;
+    this.run(this.api.review(this.id(), this.rating(), comment), () => this.reviewComment.reset());
   }
 
   protected confirmClose(kind: CloseKind): void {

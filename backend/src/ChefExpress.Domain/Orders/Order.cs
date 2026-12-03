@@ -32,12 +32,16 @@ public sealed class Order : Entity
     public OrderStatus Status { get; private set; }
     /// <summary>Why it was declined or cancelled (optional).</summary>
     public string? CloseReason { get; private set; }
+    /// <summary>When the simulated payment was confirmed (task 15); null while not paid.</summary>
+    public DateTime? PaidAt { get; private set; }
     public DateTime CreatedAt { get; private set; }
     /// <summary>Last change (status or new message).</summary>
     public DateTime UpdatedAt { get; private set; }
 
     public ICollection<OrderMessage> Messages { get; private set; } = [];
     public ICollection<OrderProposal> Proposals { get; private set; } = [];
+    /// <summary>The client's review, once the order is completed and reviewed (task 16).</summary>
+    public OrderReview? Review { get; private set; }
 
     private Order() { } // EF Core
 
@@ -114,6 +118,9 @@ public sealed class Order : Entity
 
     public bool CanComplete => Status == OrderStatus.Delivered;
 
+    /// <summary>Task 16: the client reviews a completed order, once.</summary>
+    public bool CanReview => Status == OrderStatus.Completed && Review is null;
+
     public bool CanDecline => Status is OrderStatus.AwaitingProposal or OrderStatus.ProposalSent;
 
     public bool CanCancel => Status is OrderStatus.AwaitingProposal or OrderStatus.ProposalSent or OrderStatus.AwaitingPayment;
@@ -155,6 +162,7 @@ public sealed class Order : Entity
         if (day.ProfessionalProfileId != ProfessionalProfileId || day.Date != Date)
             throw new ArgumentException("This is not the day of the order.", nameof(day));
         day.Book(Period);
+        PaidAt = DateTime.UtcNow;
         SetStatus(OrderStatus.Confirmed);
     }
 
@@ -177,6 +185,15 @@ public sealed class Order : Entity
     {
         EnsureCan(CanComplete, "complete it");
         SetStatus(OrderStatus.Completed);
+    }
+
+    /// <summary>Task 16: the client rates the completed order (1 to 5) with an optional comment.</summary>
+    public OrderReview AddReview(int rating, string? comment)
+    {
+        EnsureCan(CanReview, "review it");
+        Review = new OrderReview(Id, ProfessionalProfileId, rating, comment);
+        Touch();
+        return Review;
     }
 
     /// <summary>Task 13: the professional declines, with or without a proposal sent before.</summary>

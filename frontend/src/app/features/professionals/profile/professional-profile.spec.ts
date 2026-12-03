@@ -30,6 +30,14 @@ const profile: Profile = {
   averageRating: null,
   reviewCount: 0,
   memberSince: '2026-11-14T12:00:00Z',
+  reviews: [
+    {
+      rating: 5,
+      comment: 'Marmitas ótimas!',
+      clientFirstName: 'Carla',
+      createdAt: '2026-12-02T12:00:00Z',
+    },
+  ],
 };
 
 describe('Professional profile', () => {
@@ -57,6 +65,11 @@ describe('Professional profile', () => {
 
     const element = fixture.nativeElement as HTMLElement;
     expect(element.textContent).toContain('Ana Souza');
+    // Task 17: latest reviews, with the client's first name only.
+    expect(element.textContent).toContain('Marmitas ótimas!');
+    expect(element.querySelector('.reviews app-stars')?.getAttribute('aria-label')).toBe(
+      'Nota 5 de 5',
+    );
     const periods = [...element.querySelectorAll('.periods li')].map((li) => ({
       label: li.querySelector('strong')?.textContent?.trim(),
       status: li.querySelector('small')?.textContent?.trim(),

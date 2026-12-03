@@ -42,7 +42,10 @@
             <li>
               <mat-icon>star</mat-icon>
               @if (p.reviewCount > 0) {
-                <span class="numeric">{{ p.averageRating }} ({{ p.reviewCount }} avaliações)</span>
+                <span class="numeric"
+                  >{{ p.averageRating | number: '1.1-1' }} ({{ p.reviewCount }}
+                  {{ p.reviewCount === 1 ? 'avaliação' : 'avaliações' }})</span
+                >
               } @else {
                 Ainda sem avaliações
               }
@@ -77,15 +80,32 @@
 
           <section aria-labelledby="reviews-title">
             <h2 id="reviews-title">Avaliações</h2>
-            <div class="reviews-empty">
-              <mat-icon>reviews</mat-icon>
-              <p>
-                <strong>Nenhuma avaliação ainda.</strong>
-                <span class="muted"
-                  >As notas aparecem aqui depois dos primeiros serviços concluídos.</span
-                >
-              </p>
-            </div>
+            @if (p.reviews.length > 0) {
+              <ul class="reviews">
+                @for (review of p.reviews; track $index) {
+                  <li>
+                    <div class="review-head">
+                      <app-stars [rating]="review.rating" />
+                      <strong>{{ review.clientFirstName }}</strong>
+                      <span class="muted">{{ review.createdAt | date: "MMMM 'de' y" }}</span>
+                    </div>
+                    @if (review.comment) {
+                      <p>{{ review.comment }}</p>
+                    }
+                  </li>
+                }
+              </ul>
+            } @else {
+              <div class="reviews-empty">
+                <mat-icon>reviews</mat-icon>
+                <p>
+                  <strong>Nenhuma avaliação ainda.</strong>
+                  <span class="muted"
+                    >As notas aparecem aqui depois dos primeiros serviços concluídos.</span
+                  >
+                </p>
+              </div>
+            }
           </section>
         </div>
 

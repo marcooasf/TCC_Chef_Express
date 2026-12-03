@@ -20,6 +20,14 @@ public sealed record SendProposalRequest(decimal? Hours, string? Ingredients, de
 /// <summary>Body of <c>POST /api/orders/{id}/messages</c>.</summary>
 public sealed record SendMessageRequest(string? Text);
 
+/// <summary>Body of <c>POST /api/orders/{id}/review</c> (task 16): rating 1 to 5 and an optional comment.</summary>
+public sealed record ReviewRequest(int? Rating, string? Comment);
+
+public sealed record ReviewResponse(int Rating, string? Comment, DateTime CreatedAt)
+{
+    public static ReviewResponse From(OrderReview review) => new(review.Rating, review.Comment, review.CreatedAt);
+}
+
 /// <summary>Body of <c>decline</c> and <c>cancel</c>: an optional reason.</summary>
 public sealed record CloseOrderRequest(string? Reason);
 
@@ -38,6 +46,8 @@ public enum OrderAction
     MarkDelivered,
     /// <summary>Task 16.</summary>
     Complete,
+    /// <summary>Task 16: the client rates the completed order.</summary>
+    Review,
 }
 
 public sealed record OrderClientResponse(Guid Id, string Name);
@@ -90,6 +100,8 @@ public sealed record OrderResponse(
     OrderProfessionalResponse Professional,
     IReadOnlyList<ProposalResponse> Proposals,
     IReadOnlyList<OrderAction> Actions,
+    DateTime? PaidAt,
+    ReviewResponse? Review,
     DateTime CreatedAt,
     DateTime UpdatedAt)
 {
@@ -105,6 +117,7 @@ public sealed record OrderResponse(
                 order.Professional.User.Name, order.Professional.PhotoUrl),
             [.. order.Proposals.OrderBy(p => p.SentAt).Select(p => ProposalResponse.From(p, forClient))],
             ActionsFor(order, forClient, today),
+            order.PaidAt, order.Review is { } review ? ReviewResponse.From(review) : null,
             order.CreatedAt, order.UpdatedAt);
     }
 
@@ -123,6 +136,8 @@ public sealed record OrderResponse(
                 actions.Add(OrderAction.Pay);
             if (order.CanComplete)
                 actions.Add(OrderAction.Complete);
+            if (order.CanReview)
+                actions.Add(OrderAction.Review);
             if (order.CanCancel)
                 actions.Add(OrderAction.Cancel);
         }
