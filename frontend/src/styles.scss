@@ -430,7 +430,13 @@ a {
   color: var(--mat-sys-on-primary);
 }
 
-// Booked calendar days (dateClass "day-booked") on the professional's agenda.
+// Days with a booked period that still have free ones (dateClass "day-partly-booked"), on the professional's agenda.
+.mat-calendar-body-cell.day-partly-booked:not(.mat-calendar-body-disabled)
+  .mat-calendar-body-cell-content {
+  box-shadow: inset 0 0 0 2px var(--mat-sys-outline);
+}
+
+// Fully booked calendar days (dateClass "day-booked") on the professional's agenda.
 .mat-calendar-body-cell.day-booked .mat-calendar-body-cell-content {
   background: var(--mat-sys-surface-container-highest);
   color: var(--mat-sys-on-surface-variant);

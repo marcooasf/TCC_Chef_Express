@@ -56,9 +56,18 @@ export class MyAgenda {
     return date ? (this.days().get(toDateOnly(date)) ?? null) : null;
   });
 
-  /** The search only shows professionals with at least one free (not booked) day. */
+  /** Periods of the selected day already paid for (locked in the panel). */
+  protected readonly selectedBooked = computed(() => this.selectedDay()?.bookedPeriods ?? []);
+
+  /** Every offered period of the selected day is booked. */
+  protected readonly selectedFullyBooked = computed(() => {
+    const day = this.selectedDay();
+    return !!day && freePeriods(day).length === 0;
+  });
+
+  /** The search only shows professionals with at least one free (not booked) period. */
   protected readonly hasFreeDay = computed(() =>
-    [...this.days().values()].some((d) => !d.isBooked),
+    [...this.days().values()].some((d) => freePeriods(d).length > 0),
   );
 
   /** Nothing to save when no period is ticked, or when the periods did not change. */
@@ -71,8 +80,14 @@ export class MyAgenda {
   protected readonly dayClass: MatCalendarCellClassFunction<Date> = (date, view) => {
     if (view !== 'month') return '';
     const day = this.days().get(toDateOnly(date));
-    return day ? (day.isBooked ? 'day-booked' : 'day-free') : '';
+    if (!day) return '';
+    if (freePeriods(day).length === 0) return 'day-booked';
+    return day.bookedPeriods.length > 0 ? 'day-free day-partly-booked' : 'day-free';
   };
+
+  protected isBooked(period: DayPeriod): boolean {
+    return this.selectedBooked().includes(period);
+  }
 
   constructor() {
     this.load();
@@ -103,7 +118,9 @@ export class MyAgenda {
     const date = this.selected();
     if (!date || !this.canSave()) return;
     // The toggle group returns them in click order; the API and the screen use day order.
-    const periods = DAY_PERIODS.map((p) => p.value).filter((p) => this.chosen().includes(p));
+    // Booked periods always go too (their toggles are locked, but the API expects the whole list).
+    const wanted = [...this.chosen(), ...this.selectedBooked()];
+    const periods = DAY_PERIODS.map((p) => p.value).filter((p) => wanted.includes(p));
     this.run(this.api.setDay(toDateOnly(date), periods), (day) => {
       this.update((days) => days.set(day.date, day));
       this.chosen.set([...day.periods]);
@@ -113,7 +130,7 @@ export class MyAgenda {
 
   protected remove(): void {
     const date = this.selected();
-    if (!date || !this.selectedDay()) return;
+    if (!date || !this.selectedDay() || this.selectedBooked().length > 0) return;
     this.run(this.api.removeDay(toDateOnly(date)), () => {
       this.update((days) => days.delete(toDateOnly(date)));
       this.chosen.set([]);
@@ -137,7 +154,8 @@ export class MyAgenda {
         this.error.set(Object.values(apiError.fieldErrors)[0] ?? apiError.message);
         this.busy.set(false);
         // Booked while the screen was open: reload to show it as booked.
-        if (apiError.code === 'Agenda.DateBooked') this.load();
+        if (apiError.code === 'Agenda.DateBooked' || apiError.code === 'Agenda.PeriodBooked')
+          this.load();
       },
     });
   }
@@ -153,6 +171,11 @@ export class MyAgenda {
   private refreshCalendar(): void {
     this.calendar()?.updateTodaysDate();
   }
+}
+
+/** Offered periods that are not booked. */
+function freePeriods(day: AgendaDay): DayPeriod[] {
+  return day.periods.filter((p) => !day.bookedPeriods.includes(p));
 }
 
 function sameItems(a: readonly DayPeriod[], b: readonly DayPeriod[]): boolean {

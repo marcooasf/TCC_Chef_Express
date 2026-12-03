@@ -12,8 +12,18 @@ function dayFromToday(days: number): string {
   return toDateOnly(date);
 }
 
-const free: AgendaDay = { date: dayFromToday(3), periods: ['Morning'], isBooked: false };
-const booked: AgendaDay = { date: dayFromToday(5), periods: ['Evening'], isBooked: true };
+const free: AgendaDay = { date: dayFromToday(3), periods: ['Morning'], bookedPeriods: [] };
+const booked: AgendaDay = {
+  date: dayFromToday(5),
+  periods: ['Evening'],
+  bookedPeriods: ['Evening'],
+};
+/** Booking is by period: the morning is paid for, the evening is still free. */
+const partly: AgendaDay = {
+  date: dayFromToday(6),
+  periods: ['Morning', 'Evening'],
+  bookedPeriods: ['Morning'],
+};
 const url = '/api/professionals/me/available-dates';
 
 async function setup(days: AgendaDay[]) {
@@ -46,10 +56,13 @@ async function setup(days: AgendaDay[]) {
 }
 
 describe('My agenda', () => {
-  it('marks free and booked days', async () => {
-    const { agenda } = await setup([free, booked]);
+  it('marks free, partly booked and fully booked days', async () => {
+    const { agenda } = await setup([free, booked, partly]);
 
     expect(agenda['dayClass'](parseDateOnly(free.date)!, 'month')).toBe('day-free');
+    expect(agenda['dayClass'](parseDateOnly(partly.date)!, 'month')).toBe(
+      'day-free day-partly-booked',
+    );
     expect(agenda['dayClass'](parseDateOnly(booked.date)!, 'month')).toBe('day-booked');
     expect(agenda['dayClass'](parseDateOnly(dayFromToday(4))!, 'month')).toBe('');
   });
@@ -78,7 +91,7 @@ describe('My agenda', () => {
 
     const request = http.expectOne({ method: 'PUT', url: `${url}/${day}` });
     expect(request.request.body).toEqual({ periods: ['Morning', 'Evening'] });
-    request.flush({ date: day, periods: ['Morning', 'Evening'], isBooked: false });
+    request.flush({ date: day, periods: ['Morning', 'Evening'], bookedPeriods: [] });
     await fixture.whenStable();
 
     expect(element.textContent).toContain('Dia salvo.');
@@ -98,16 +111,40 @@ describe('My agenda', () => {
     expect(element.textContent).toContain('Dia tirado da agenda.');
   });
 
-  it('does not offer changes on a booked day', async () => {
+  it('locks the booked period and keeps the rest of the day editable', async () => {
+    const { fixture, http, element, select, click, buttonTexts } = await setup([partly]);
+
+    await select(partly.date);
+
+    expect(element.textContent).toContain('Esse dia tem período reservado.');
+    const morning = [...element.querySelectorAll('mat-button-toggle')].find((t) =>
+      t.textContent?.includes('Manhã'),
+    )!;
+    expect(morning.classList).toContain('mat-button-toggle-disabled');
+    expect(morning.classList).toContain('mat-button-toggle-checked');
+    expect(morning.textContent).toContain('Reservado');
+    expect(buttonTexts()).toEqual(['Salvar dia']); // no "Tirar da agenda"
+
+    await click('Tarde');
+    await click('Salvar dia');
+
+    const request = http.expectOne({ method: 'PUT', url: `${url}/${partly.date}` });
+    expect(request.request.body).toEqual({ periods: ['Morning', 'Afternoon', 'Evening'] });
+    request.flush({ ...partly, periods: ['Morning', 'Afternoon', 'Evening'] });
+    await fixture.whenStable();
+    expect(element.textContent).toContain('Dia salvo.');
+  });
+
+  it('says when every period of the day is booked', async () => {
     const { element, select, buttonTexts } = await setup([booked]);
 
     await select(booked.date);
 
-    expect(element.textContent).toContain('Dia reservado.');
-    expect(buttonTexts()).toEqual([]);
+    expect(element.textContent).toContain('Todos os períodos estão reservados.');
+    expect(buttonTexts()).toEqual(['Salvar dia']);
   });
 
-  it('reloads the agenda when the day was booked meanwhile', async () => {
+  it('reloads the agenda when a period was booked meanwhile', async () => {
     const { http, element, select, click } = await setup([free]);
 
     await select(free.date);
@@ -115,14 +152,14 @@ describe('My agenda', () => {
     await click('Salvar dia');
     http.expectOne({ method: 'PUT', url: `${url}/${free.date}` }).flush(
       {
-        title: 'Esse dia já está reservado e não pode ser alterado nem removido.',
-        code: 'Agenda.DateBooked',
+        title: 'A manhã já está reservada e não pode ser tirada.',
+        code: 'Agenda.PeriodBooked',
       },
       { status: 409, statusText: 'Conflict' },
     );
-    http.expectOne({ method: 'GET', url }).flush([{ ...free, isBooked: true }]);
+    http.expectOne({ method: 'GET', url }).flush([{ ...free, bookedPeriods: ['Morning'] }]);
     await select(free.date);
 
-    expect(element.textContent).toContain('Dia reservado.');
+    expect(element.textContent).toContain('Todos os períodos estão reservados.');
   });
 });
