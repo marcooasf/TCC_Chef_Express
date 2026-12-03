@@ -1,5 +1,6 @@
 using ChefExpress.Application.Auth;
 using ChefExpress.Domain.Geography;
+using ChefExpress.Domain.Orders;
 using ChefExpress.Domain.Professionals;
 using ChefExpress.Domain.Users;
 using ChefExpress.Infrastructure.Persistence.Seeding;
@@ -150,5 +151,50 @@ public sealed class SeedAgendaTests
 
         Assert.Equal([new PeriodChange(Day(10), Morning | Evening)], plan.ToSetPeriods);   // the afternoon goes, the morning stays
         Assert.Empty(plan.ToBook);
+    }
+}
+
+public sealed class DevSeedOrdersTests
+{
+    private static readonly Dictionary<string, SeedAccount> Accounts = DevSeedData.Accounts.ToDictionary(a => a.Email);
+
+    [Fact]
+    public void Demo_orders_use_seed_accounts_on_the_right_side()
+    {
+        foreach (var (client, chef) in DevSeedOrders.History.Select(o => (o.ClientEmail, o.ChefEmail))
+            .Append((DevSeedOrders.Today.ClientEmail, DevSeedOrders.Today.ChefEmail)))
+        {
+            Assert.Equal(UserRole.Client, Accounts[client].Role);
+            Assert.NotNull(Accounts[chef].Profile);   // a complete professional profile
+        }
+    }
+
+    [Fact]
+    public void Demo_orders_follow_the_proposal_and_review_rules()
+    {
+        Assert.All(DevSeedOrders.History, o =>
+        {
+            Assert.True(o.DaysAgo > 0);
+            Assert.InRange(o.Rating, OrderReview.MinRating, OrderReview.MaxRating);
+            Assert.True(o.Comment is null || o.Comment.Length <= OrderReview.CommentMaxLength);
+            Assert.True(o.Mode == ServiceMode.FullService || o.IngredientsCost == 0, "Só cozinha has no ingredients cost");
+            Assert.InRange(o.Hours, OrderProposal.MinHours, OrderProposal.MaxHours);
+        });
+        var today = DevSeedOrders.Today;
+        Assert.True(today.Mode == ServiceMode.FullService || today.IngredientsCost == 0);
+
+        // One order per chef, day and period (each one books it).
+        Assert.Equal(DevSeedOrders.History.Count,
+            DevSeedOrders.History.Select(o => (o.ChefEmail, o.DaysAgo, o.Period)).Distinct().Count());
+    }
+
+    [Fact]
+    public void Some_professionals_stay_without_reviews_so_both_states_show()
+    {
+        var reviewed = DevSeedOrders.History.Select(o => o.ChefEmail).ToHashSet();
+        var listed = DevSeedData.Accounts.Where(a => a.Profile is { } p && p.Dates.Any(d => d.DaysFromToday > 0));
+
+        Assert.Contains(listed, a => !reviewed.Contains(a.Email));
+        Assert.True(reviewed.Count >= 4);
     }
 }

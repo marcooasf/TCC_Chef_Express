@@ -79,6 +79,15 @@ acrescente uma conta lá.
 | `chef.sem-mapa@chefexpress.dev` | Profissional | Eduardo Pires | Sem coordenadas (falha no mapa): só aparece pelo filtro de cidade; nome com acento |
 | `chef.novo@chefexpress.dev` | Profissional | Fernanda Dias | Acabou de se cadastrar: perfil vazio, não deve aparecer na busca |
 
+**Pedidos de demonstração** (`DevSeedOrders`, para a apresentação):
+
+- **Histórico avaliado:** 9 pedidos já concluídos e avaliados, de 6 a 40 dias atrás. Ana 4,7 (3), Juliana 4,5 (2),
+  Marcos 5,0 (2), Bruno 4,0 (1) e Rafael 5,0 (1). Helena, Patrícia e Eduardo ficam sem avaliação de propósito, pra busca
+  mostrar os dois estados. É criado uma vez por chef, só enquanto ele não tem nenhuma avaliação.
+- **Pedido pago de hoje:** Carla e Ana, à noite, já pago (3 h × R$ 180 + R$ 120 de ingredientes), com conversa. Serve
+  pra mostrar ao vivo o fim do fluxo: entre como a Ana e clique em "Marcar como realizado"; depois, como a Carla, em
+  "Confirmar que foi realizado" e avalie. Um novo é criado a cada dia em que a API sobe.
+
 Para recriar tudo do zero: apague o banco (`docker compose down -v`, ou `DROP DATABASE chefexpress;` no MariaDB local)
 e suba a API de novo.
 
