@@ -429,3 +429,10 @@ a {
   background: var(--mat-sys-primary);
   color: var(--mat-sys-on-primary);
 }
+
+// Booked calendar days (dateClass "day-booked") on the professional's agenda.
+.mat-calendar-body-cell.day-booked .mat-calendar-body-cell-content {
+  background: var(--mat-sys-surface-container-highest);
+  color: var(--mat-sys-on-surface-variant);
+  text-decoration: line-through;
+}

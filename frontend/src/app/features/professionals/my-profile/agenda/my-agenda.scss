@@ -1,0 +1,131 @@
+.agenda {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-6);
+}
+
+.intro {
+  margin: 0;
+}
+
+.retry {
+  justify-self: start;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(280px, 340px) 1fr;
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.calendar {
+  margin-inline: calc(-1 * var(--space-2));
+}
+
+.legend {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+
+  &.free {
+    background: var(--mat-sys-secondary-container);
+    border: 1px solid var(--mat-sys-secondary);
+  }
+  &.booked {
+    margin-left: var(--space-3);
+    background: var(--mat-sys-surface-container-highest);
+    border: 1px solid var(--mat-sys-outline);
+  }
+}
+
+.day {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+
+  h3 {
+    margin: 0;
+    font: var(--mat-sys-title-large);
+    &::first-letter {
+      text-transform: uppercase;
+    }
+  }
+}
+
+.state {
+  margin: 0;
+}
+
+.periods {
+  flex-wrap: wrap;
+}
+
+.period {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-block: var(--space-2);
+  line-height: 1.2;
+  text-align: left;
+
+  > span {
+    display: grid;
+  }
+  small {
+    font: var(--mat-sys-body-small);
+    color: var(--mat-sys-on-surface-variant);
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.spinner {
+  display: inline-block;
+  margin-right: var(--space-2);
+  vertical-align: middle;
+}
+
+.booked-note,
+.done,
+.empty {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  font: var(--mat-sys-body-medium);
+
+  mat-icon {
+    flex: none;
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+  }
+}
+
+.booked-note {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+@media (max-width: 720px) {
+  .agenda {
+    padding: var(--space-5);
+  }
+  .layout {
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
+  }
+}

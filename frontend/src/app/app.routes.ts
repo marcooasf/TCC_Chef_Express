@@ -46,13 +46,8 @@ export const routes: Routes = [
     path: 'meu-perfil',
     title: title('Meu perfil e agenda'),
     canActivate: [authGuard, roleGuard('Professional')],
-    ...placeholder({
-      icon: 'calendar_month',
-      heading: 'Meu perfil e agenda',
-      description:
-        'Edite sua descrição, habilidades, local de atendimento, preço base e os dias livres.',
-      tasks: 'Tarefas 6, 7 e 8',
-    }),
+    loadComponent: () =>
+      import('./features/professionals/my-profile/my-profile').then((m) => m.MyProfile),
   },
   {
     // Opened from a professional's profile with ?profissional=<id>&data=<yyyy-MM-dd>.

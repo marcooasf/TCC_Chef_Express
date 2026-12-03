@@ -1,0 +1,111 @@
+<section class="panel agenda" aria-labelledby="agenda-title">
+  <h2 id="agenda-title">Agenda</h2>
+  <p class="muted intro">Marque os dias em que você pode atender. Cada dia é salvo na hora.</p>
+
+  @if (loadError()) {
+    <div class="form-alert" role="alert">
+      <mat-icon>error</mat-icon>
+      <span>{{ loadError() }}</span>
+    </div>
+    <button mat-stroked-button type="button" class="retry" (click)="load()">Tentar de novo</button>
+  } @else {
+    @if (loaded() && !hasFreeDay()) {
+      <div class="form-alert info" role="status">
+        <mat-icon>event_busy</mat-icon>
+        <span>Você ainda não tem dias livres. Marque pelo menos um pra aparecer na busca.</span>
+      </div>
+    }
+
+    <div class="layout">
+      <div class="calendar-column">
+        <mat-calendar
+          class="calendar"
+          [selected]="selected()"
+          (selectedChange)="select($event)"
+          [minDate]="today"
+          [maxDate]="lastDay"
+          [dateClass]="dayClass"
+        />
+        <p class="legend">
+          <span class="dot free" aria-hidden="true"></span> Livre
+          <span class="dot booked" aria-hidden="true"></span> Reservado
+        </p>
+      </div>
+
+      <div class="day" aria-live="polite">
+        @if (selected(); as date) {
+          <h3>{{ date | date: "EEEE, d 'de' MMMM" }}</h3>
+
+          @if (selectedDay()?.isBooked) {
+            <p class="booked-note">
+              <mat-icon>lock</mat-icon>
+              <span
+                ><strong>Dia reservado.</strong> Esse dia já tem um pedido pago e não pode ser
+                alterado.</span
+              >
+            </p>
+          } @else {
+            <p class="muted state">
+              {{
+                selectedDay() ? 'Livre na agenda' : 'Fora da agenda. Escolha os períodos livres.'
+              }}
+            </p>
+
+            <mat-button-toggle-group
+              multiple
+              class="periods"
+              [value]="chosen()"
+              (change)="chosen.set($event.value)"
+              aria-label="Períodos livres no dia"
+            >
+              @for (period of periods; track period.value) {
+                <mat-button-toggle [value]="period.value">
+                  <span class="period">
+                    <mat-icon>{{ period.icon }}</mat-icon>
+                    <span>
+                      <strong>{{ period.label }}</strong>
+                      <small>{{ period.hours }}</small>
+                    </span>
+                  </span>
+                </mat-button-toggle>
+              }
+            </mat-button-toggle-group>
+
+            <div class="actions">
+              <button
+                mat-flat-button
+                type="button"
+                [disabled]="busy() || !canSave()"
+                (click)="save()"
+              >
+                @if (busy()) {
+                  <mat-spinner diameter="18" class="spinner" />
+                }
+                Salvar dia
+              </button>
+              @if (selectedDay()) {
+                <button mat-stroked-button type="button" [disabled]="busy()" (click)="remove()">
+                  Tirar da agenda
+                </button>
+              }
+            </div>
+          }
+
+          @if (error()) {
+            <div class="form-alert" role="alert">
+              <mat-icon>error</mat-icon>
+              <span>{{ error() }}</span>
+            </div>
+          } @else if (done()) {
+            <p class="done" role="status"><mat-icon>check_circle</mat-icon> {{ done() }}</p>
+          }
+        } @else {
+          <p class="muted empty">
+            <mat-icon>touch_app</mat-icon>
+            Escolha um dia no calendário.
+          </p>
+        }
+      </div>
+    </div>
+  }
+</section>
