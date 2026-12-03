@@ -246,6 +246,11 @@ Nada de geocodificação em massa: só chamamos ao salvar um perfil, nunca duran
 | GET    | `/api/skills`        | Habilidades gastronômicas                              |
 | GET    | `/api/professionals` | Busca com filtros (pública), paginada                  |
 | GET    | `/api/professionals/{id}` | Perfil público do profissional                    |
+| GET    | `/api/professionals/me` | Meu Perfil: perfil do Profissional logado            |
+| PUT    | `/api/professionals/me` | Meu Perfil: salva o formulário inteiro               |
+| GET    | `/api/professionals/me/available-dates` | Agenda: dias livres de hoje em diante  |
+| PUT    | `/api/professionals/me/available-dates/{date}` | Agenda: coloca o dia ou troca os períodos |
+| DELETE | `/api/professionals/me/available-dates/{date}` | Agenda: tira o dia                |
 
 ### Busca de profissionais (tarefa 9)
 
@@ -268,6 +273,20 @@ Nada de geocodificação em massa: só chamamos ao salvar um perfil, nunca duran
   (a data filtrada ou o próximo dia livre) e `nextAvailablePeriods` (períodos livres nesse dia, ex.: `["Morning","Evening"]`). `averageRating`/`reviewCount` ficam vazios até a tarefa 16.
 - `GET /api/professionals/{id}`: mesmos dados + `availableDates` (próximos dias livres, cada um `{ date, periods }`) e `memberSince`;
   `404 Professional.NotFound` se o perfil não existir ou estiver incompleto.
+
+### Meu Perfil e agenda do Profissional (tarefas 6 e 7)
+
+Rotas só para Profissional logado (sem token: 401; Cliente: 403). O usuário vem do token, nunca da rota.
+
+- `GET /api/professionals/me`: perfil para edição, com `isComplete` (já aparece na busca) e `hasLocation` (o mapa achou a cidade).
+- `PUT /api/professionals/me`: salva descrição (obrigatória), valor da hora (até R$ 10.000), cidade, UF, bairro e `skillIds`.
+- `GET /api/professionals/me/available-dates`: dias de hoje em diante, em ordem, cada um `{ date, periods, isBooked }`.
+- `PUT /api/professionals/me/available-dates/2026-12-20` com `{ "periods": ["Morning", "Evening"] }`: coloca o dia
+  ou troca os períodos dele (200 com o dia salvo). Aceita de hoje até 6 meses à frente, no horário de Brasília.
+- `DELETE /api/professionals/me/available-dates/2026-12-20`: tira o dia (204).
+- Erros (campo `code`): `Validation` (400, com `errors` por campo, em português), `Agenda.DateBooked` (409: dia
+  reservado não pode ser alterado nem removido), `Agenda.DateNotFound` (404: o dia não está na agenda).
+- O passo a passo de cada tarefa, com o código comentado, está em `docs/tarefa-6` e `docs/tarefa-7`.
 
 Exemplos prontos em `backend/src/ChefExpress.Api/ChefExpress.Api.http`.
 
@@ -293,8 +312,8 @@ geolocalização, que é a base da busca.
 
 | #  | Tarefa                                            | Horas | Responsável | Status |
 |----|---------------------------------------------------|-------|-------------|--------|
-| 6  | Rotas de perfil e habilidades (C#)                | 2h    | Marco       | ⏳     |
-| 7  | Rotas da agenda de datas livres (C#)              | 2h    | Marco       | ⏳     |
+| 6  | Rotas de perfil e habilidades (C#)                | 2h    | Marco       | ✅     |
+| 7  | Rotas da agenda de datas livres (C#)              | 2h    | Marco       | ✅     |
 | 8  | Tela "Meu perfil e agenda" (Angular)              | 3h    | Marco       | ⏳     |
 | 9  | Busca com filtros combinados (C# + MariaDB)       | 3h    | Gabriel     | ✅     |
 | 10 | Tela de busca de profissionais (Angular)          | 3h    | Gabriel     | ✅     |

@@ -69,4 +69,66 @@ public sealed class ProfessionalProfileTests
         profile.SetSkills([Barbecue]);
         Assert.True(profile.IsComplete);
     }
+
+    private static readonly DateOnly Day = new(2026, 12, 20);
+
+    [Fact]
+    public void Set_available_date_adds_a_new_day()
+    {
+        var profile = NewProfile();
+
+        var day = profile.SetAvailableDate(Day, DayPeriods.Morning | DayPeriods.Evening);
+
+        Assert.Equal(DayPeriods.Morning | DayPeriods.Evening, day.Periods);
+        Assert.Single(profile.AvailableDates);
+    }
+
+    [Fact]
+    public void Set_available_date_changes_the_periods_of_an_existing_day()
+    {
+        var profile = NewProfile();
+        profile.SetAvailableDate(Day, DayPeriods.All);
+
+        profile.SetAvailableDate(Day, DayPeriods.Afternoon);
+
+        Assert.Equal(DayPeriods.Afternoon, Assert.Single(profile.AvailableDates).Periods);
+    }
+
+    [Fact]
+    public void Set_available_date_rejects_no_period() =>
+        Assert.Throws<ArgumentException>(() => NewProfile().SetAvailableDate(Day, DayPeriods.None));
+
+    [Fact]
+    public void Booked_day_cannot_change()
+    {
+        var profile = NewProfile();
+        profile.SetAvailableDate(Day, DayPeriods.All).Book();
+
+        Assert.Throws<InvalidOperationException>(() => profile.SetAvailableDate(Day, DayPeriods.Evening));
+        Assert.Equal(DayPeriods.All, profile.FindAvailableDate(Day)!.Periods);
+    }
+
+    [Fact]
+    public void Remove_available_date_takes_the_day_out()
+    {
+        var profile = NewProfile();
+        profile.SetAvailableDate(Day, DayPeriods.All);
+
+        Assert.True(profile.RemoveAvailableDate(Day));
+        Assert.Empty(profile.AvailableDates);
+    }
+
+    [Fact]
+    public void Removing_a_day_that_is_not_in_the_agenda_returns_false() =>
+        Assert.False(NewProfile().RemoveAvailableDate(Day));
+
+    [Fact]
+    public void Booked_day_cannot_be_removed()
+    {
+        var profile = NewProfile();
+        profile.SetAvailableDate(Day, DayPeriods.All).Book();
+
+        Assert.Throws<InvalidOperationException>(() => profile.RemoveAvailableDate(Day));
+        Assert.Single(profile.AvailableDates);
+    }
 }
