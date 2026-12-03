@@ -126,6 +126,9 @@ public sealed class MyProfileServiceTests
 
         public Task<ProfessionalProfile?> GetWithAgendaByUserIdAsync(Guid userId, DateOnly from, CancellationToken cancellationToken = default) =>
             GetByUserIdAsync(userId, cancellationToken);
+
+        public Task<ProfessionalProfile?> GetWithAgendaByIdAsync(Guid profileId, DateOnly from, CancellationToken cancellationToken = default) =>
+            Task.FromResult(profile.Id == profileId ? profile : null);
     }
 
     private sealed class FakeLocationService : IProfileLocationService

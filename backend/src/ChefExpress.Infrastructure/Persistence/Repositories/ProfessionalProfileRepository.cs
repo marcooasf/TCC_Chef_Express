@@ -24,4 +24,14 @@ internal sealed class ProfessionalProfileRepository(AppDbContext db) : IProfessi
         db.ProfessionalProfiles
             .Include(p => p.AvailableDates.Where(d => d.Date >= from))
             .FirstOrDefaultAsync(p => p.UserId == userId, cancellationToken);
+
+    // Tracked: a new order points to this profile, and the agenda is used to check the period is free.
+    public Task<ProfessionalProfile?> GetWithAgendaByIdAsync(
+        Guid profileId, DateOnly from, CancellationToken cancellationToken = default) =>
+        db.ProfessionalProfiles
+            .Include(p => p.User)
+            .Include(p => p.Skills)
+            .Include(p => p.AvailableDates.Where(d => d.Date >= from))
+            .AsSplitQuery()
+            .FirstOrDefaultAsync(p => p.Id == profileId, cancellationToken);
 }
