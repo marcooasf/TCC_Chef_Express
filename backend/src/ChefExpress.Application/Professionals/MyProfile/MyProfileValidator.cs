@@ -3,7 +3,7 @@ using ChefExpress.Domain.Professionals;
 
 namespace ChefExpress.Application.Professionals.MyProfile;
 
-/// <summary>Checks the profile form. Keys match the JSON field names (camelCase), like AuthValidator.</summary>
+
 internal static class MyProfileValidator
 {
     public const int CityMaxLength = 100;
