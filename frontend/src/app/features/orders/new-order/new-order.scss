@@ -68,20 +68,50 @@ fieldset {
   }
 }
 
+// The three option groups (period, service type, mode) fill the row, and the options share it equally:
+// 3 parts for the period, 2 for the type and 2 for the mode.
 mat-button-toggle-group {
-  flex-wrap: wrap;
+  display: flex;
+  width: 100%;
 }
 
+mat-button-toggle {
+  flex: 1 1 0;
+  min-width: 0;
+  // Material keeps the label on one line; here the hint wraps inside the option instead of widening it.
+  white-space: normal;
+}
+
+// Material's own parts of the toggle (its template, so ::ng-deep), kept inside this screen's form.
+:host ::ng-deep .order-form {
+  .mat-button-toggle-button {
+    height: 100%;
+  }
+  // Material fixes the line height at 40px, made for one-line labels; the content here has up to 3 lines.
+  .mat-button-toggle-appearance-standard .mat-button-toggle-label-content {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    line-height: normal;
+  }
+}
+
+// Icon, title and hint, centered in the option.
 .option {
-  display: inline-flex;
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: var(--space-2);
-  padding-block: var(--space-2);
+  justify-content: center;
+  gap: var(--space-1);
+  padding-block: var(--space-3);
   line-height: 1.2;
-  text-align: left;
+  text-align: center;
 
   > span {
     display: grid;
+    justify-items: center;
+    gap: 2px;
   }
   small {
     font: var(--mat-sys-body-small);
@@ -133,5 +163,22 @@ mat-button-toggle-group {
   }
   .day {
     margin-left: 0;
+  }
+}
+
+// Narrow phones: the options do not fit side by side, so they stack, each one the full width.
+@media (max-width: 560px) {
+  mat-button-toggle-group {
+    flex-direction: column;
+  }
+  mat-button-toggle {
+    flex: none;
+  }
+  // Same dividers as Material's vertical toggle group: a line on top instead of on the left.
+  :host ::ng-deep .order-form .mat-button-toggle-group-appearance-standard {
+    .mat-button-toggle-appearance-standard + .mat-button-toggle-appearance-standard {
+      border-left: none;
+      border-top: solid 1px var(--mat-button-toggle-divider-color, var(--mat-sys-outline));
+    }
   }
 }
