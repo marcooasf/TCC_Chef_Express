@@ -43,6 +43,7 @@ function order(overrides: Partial<Order>): Order {
     proposals: [],
     actions: ['SendMessage', 'Cancel'],
     paidAt: null,
+    review: null,
     createdAt: '2026-12-03T12:00:00Z',
     updatedAt: '2026-12-03T12:00:00Z',
     ...overrides,
@@ -128,6 +129,40 @@ describe('Order detail', () => {
     expect(element.textContent).toContain('Pagamento confirmado');
     expect(element.textContent).toContain('Noite de 10/12 está reservada.');
     expect(button('Pagar')).toBeUndefined();
+  });
+
+  it('lets the client confirm the service and review it once', async () => {
+    const { fixture, http, element, button, component } = await setup(
+      order({ status: 'Delivered', actions: ['SendMessage', 'Complete'] }),
+      CLIENT_ID,
+    );
+
+    button('Confirmar que foi realizado')!.click();
+    http
+      .expectOne({ method: 'POST', url: '/api/orders/o1/complete' })
+      .flush(order({ status: 'Completed', actions: ['Review'] }));
+    await fixture.whenStable();
+
+    expect(element.textContent).toContain('Como foi o serviço?');
+    expect(button('Enviar avaliação')!.disabled).toBe(true); // no rating yet
+    (element.querySelector('[aria-label="4 estrelas"]') as HTMLButtonElement).click();
+    component['reviewComment'].setValue('  Muito bom  ');
+    await fixture.whenStable();
+    button('Enviar avaliação')!.click();
+
+    const request = http.expectOne({ method: 'POST', url: '/api/orders/o1/review' });
+    expect(request.request.body).toEqual({ rating: 4, comment: 'Muito bom' });
+    request.flush(
+      order({
+        status: 'Completed',
+        actions: [],
+        review: { rating: 4, comment: 'Muito bom', createdAt: '2026-12-11T12:00:00Z' },
+      }),
+    );
+    await fixture.whenStable();
+
+    expect(element.textContent).toContain('Sua avaliação');
+    expect(element.textContent).not.toContain('Como foi o serviço?');
   });
 
   it('shows why a payment failed when the period was taken meanwhile', async () => {

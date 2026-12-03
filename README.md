@@ -166,7 +166,7 @@ Por que assim:
 
 ---
 
-## Banco de dados (migrations `InitialCreate`, `AddProfileLocation`, `AddUserAuthentication`, `UseClientGeneratedIds`, `AddOrders`, `BookByPeriod` e `AddOrderPayment`)
+## Banco de dados (migrations `InitialCreate`, `AddProfileLocation`, `AddUserAuthentication`, `UseClientGeneratedIds`, `AddOrders`, `BookByPeriod`, `AddOrderPayment` e `AddOrderReviews`)
 
 | Tabela                  | Conteúdo                                                                 |
 |-------------------------|--------------------------------------------------------------------------|
@@ -294,7 +294,7 @@ Nada de geocodificação em massa: só chamamos ao salvar um perfil, nunca duran
 - Sem ponto de referência, a ordem é **preço (menor primeiro)**. Perfis sem coordenadas só aparecem pelo filtro de cidade/UF.
 - "Hoje" segue o **horário de Brasília**, não o relógio do servidor (que no Docker está em UTC).
 - Resposta: `{ items, page, pageSize, totalCount, totalPages }`; cada item traz `nextAvailableDate`
-  (a data filtrada ou o próximo dia livre) e `nextAvailablePeriods` (períodos livres nesse dia, ex.: `["Morning","Evening"]`). `averageRating`/`reviewCount` ficam vazios até a tarefa 16.
+  (a data filtrada ou o próximo dia livre) e `nextAvailablePeriods` (períodos livres nesse dia, ex.: `["Morning","Evening"]`). `averageRating`/`reviewCount` vêm das avaliações (tarefa 16).
 - `GET /api/professionals/{id}`: mesmos dados + `availableDates` (próximos dias livres, cada um `{ date, periods }`) e `memberSince`;
   `404 Professional.NotFound` se o perfil não existir ou estiver incompleto.
 
@@ -326,7 +326,7 @@ Rotas em `api/orders`, para usuário logado. O usuário vem do token; **pedido d
   modalidades: `CookOnly` (só cozinha) ou `FullService` (leva ingredientes e utensílios).
 - O pedido aberto traz **`actions`**: o que quem está logado pode fazer agora (`SendMessage`, `SendProposal`, `Decline`,
   `AcceptProposal`, `RejectProposal`, `Cancel`, `Pay`, `MarkDelivered`, `Complete`). A tela só mostra esses botões.
-  `MarkDelivered`/`Complete` (tarefa 16) já aparecem quando o pedido permite.
+  `Review` aparece pro cliente no pedido concluído e ainda não avaliado.
 - **Cada lado vê só a própria taxa:** o cliente recebe `clientFee` e `clientTotal`; o profissional, `professionalFee` e
   `professionalNet`. Os números do outro lado vêm `null`.
 - **Taxa:** `ServiceFee` no `appsettings.json` (`ClientPercent`, `ClientMinimum`, `ProfessionalPercent`,
@@ -338,6 +338,10 @@ Rotas em `api/orders`, para usuário logado. O usuário vem do token; **pedido d
   chef, dia e período são cancelados com o motivo "Outro cliente reservou esse período.".
   Dois clientes pagando o mesmo período ao mesmo tempo: o `BookedPeriods` do dia é token de concorrência, então só o
   primeiro grava; o segundo recebe `409 Order.PeriodTaken` e nada é cobrado.
+- **Conclusão e avaliação (tarefa 16):** `POST /api/orders/{id}/deliver` (profissional, a partir do dia do pedido),
+  `POST /api/orders/{id}/complete` (cliente confirma) e `POST /api/orders/{id}/review` (cliente, uma vez:
+  `{ rating: 1..5, comment? }`). A busca e o perfil público mostram a nota média e a quantidade; o perfil traz as
+  últimas 10 avaliações, só com o primeiro nome do cliente.
 - Erros (campo `code`): `Validation` (400 por campo), `Order.NotFound` (404), `Order.ClientsOnly`, `Order.ClientOnly`,
   `Order.ProfessionalOnly` (403), `Order.PeriodNotFree`, `Order.PeriodTaken`, `Order.Duplicate`, `Order.Expired`,
   `Order.Closed`, `Order.InvalidStatus` (409).
@@ -378,9 +382,9 @@ geolocalização, que é a base da busca.
 | 12 | Tabelas de pedidos e mensagens (C# + MariaDB)     | 2h    | Marco       | ✅     |
 | 13 | Rotas de conversa e proposta, com a taxa (C#)     | 3h    | Marco       | ✅     |
 | 14 | Tela de negociação / chat do pedido (Angular)     | 3h    | Marco       | ✅     |
-| 15 | Pagamento simulado e reserva da data (C# + Angular) | 2h  | Gabriel     | ⏳     |
-| 16 | Rota de conclusão e avaliação (C#)                | 2h    | Gabriel     | ⏳     |
-| 17 | Tela de avaliação e nota média (Angular)          | 2h    | Gabriel     | ⏳     |
+| 15 | Pagamento simulado e reserva da data (C# + Angular) | 2h  | Gabriel     | ✅     |
+| 16 | Rota de conclusão e avaliação (C#)                | 2h    | Gabriel     | ✅     |
+| 17 | Tela de avaliação e nota média (Angular)          | 2h    | Gabriel     | ✅     |
 | 18 | Revisão geral e teste do fluxo completo           | 2h    | Os dois     | ⏳     |
 
 Total: Marco 15h, Gabriel 14h, mais 2h juntos na tarefa 18.

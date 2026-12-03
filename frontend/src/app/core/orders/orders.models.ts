@@ -29,7 +29,16 @@ export type OrderAction =
   /** Task 16. */
   | 'MarkDelivered'
   /** Task 16. */
-  | 'Complete';
+  | 'Complete'
+  /** Task 16: the client rates the completed order. */
+  | 'Review';
+
+/** The client's review of a completed order (task 16). */
+export interface OrderReview {
+  rating: number;
+  comment: string | null;
+  createdAt: string;
+}
 
 /** Body of POST /api/orders. */
 export interface CreateOrderRequest {
@@ -91,6 +100,7 @@ export interface Order {
   actions: OrderAction[];
   /** When the simulated payment was confirmed (task 15); null while not paid. */
   paidAt: string | null;
+  review: OrderReview | null;
   createdAt: string;
   updatedAt: string;
 }

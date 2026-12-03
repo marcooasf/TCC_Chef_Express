@@ -1,4 +1,4 @@
-import { CurrencyPipe, DatePipe } from '@angular/common';
+import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
@@ -15,6 +15,7 @@ import { DAY_PERIODS, DayPeriod } from '../../../core/professionals/day-periods'
 import { ProfessionalsApi } from '../../../core/professionals/professionals.api';
 import { ProfessionalProfile as Profile } from '../../../core/professionals/professionals.models';
 import { Avatar } from '../../../shared/avatar/avatar';
+import { Stars } from '../../../shared/stars/stars';
 
 type ProfileState =
   | { status: 'loading' }
@@ -27,11 +28,13 @@ type ProfileState =
   imports: [
     RouterLink,
     Avatar,
+    Stars,
     MatButtonModule,
     MatIconModule,
     MatDatepickerModule,
     CurrencyPipe,
     DatePipe,
+    DecimalPipe,
   ],
   templateUrl: './professional-profile.html',
   styleUrl: './professional-profile.scss',

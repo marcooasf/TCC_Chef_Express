@@ -54,6 +54,21 @@ export class OrdersApi {
     return this.http.post<Order>(this.url(id, 'pay'), {});
   }
 
+  /** Task 16: the professional says the service was done. */
+  markDelivered(id: string): Observable<Order> {
+    return this.http.post<Order>(this.url(id, 'deliver'), {});
+  }
+
+  /** Task 16: the client confirms it was done; the review opens. */
+  complete(id: string): Observable<Order> {
+    return this.http.post<Order>(this.url(id, 'complete'), {});
+  }
+
+  /** Task 16: the client rates the completed order (1 to 5), once. */
+  review(id: string, rating: number, comment: string | null): Observable<Order> {
+    return this.http.post<Order>(this.url(id, 'review'), { rating, comment });
+  }
+
   decline(id: string, reason: string | null): Observable<Order> {
     return this.http.post<Order>(this.url(id, 'decline'), { reason });
   }

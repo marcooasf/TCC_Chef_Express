@@ -29,6 +29,7 @@ const profile: ProfessionalProfile = {
   averageRating: null,
   reviewCount: 0,
   memberSince: '2026-11-14T12:00:00Z',
+  reviews: [],
 };
 
 async function setup(date = day) {

@@ -282,6 +282,20 @@
                 Recusar proposta
               </button>
             }
+            @if (can('MarkDelivered')) {
+              <button mat-flat-button type="button" [disabled]="busy()" (click)="markDelivered()">
+                <mat-icon>task_alt</mat-icon>
+                Marcar como realizado
+              </button>
+              <p class="muted fine">O cliente confirma depois, e aí pode avaliar.</p>
+            }
+            @if (can('Complete')) {
+              <button mat-flat-button type="button" [disabled]="busy()" (click)="complete()">
+                <mat-icon>task_alt</mat-icon>
+                Confirmar que foi realizado
+              </button>
+              <p class="muted fine">O profissional marcou o serviço como realizado.</p>
+            }
             @if (can('Pay')) {
               <!-- Task 15: simulated payment, confirmed in a second step. -->
               @if (confirmingPayment()) {
@@ -318,6 +332,53 @@
               }
             }
           </div>
+
+          <!-- Task 16: review of the completed order. -->
+          @if (order()!.review; as review) {
+            <div class="review-done">
+              <p class="label">{{ isClient() ? 'Sua avaliação' : 'Avaliação do cliente' }}</p>
+              <app-stars [rating]="review.rating" />
+              @if (review.comment) {
+                <p>“{{ review.comment }}”</p>
+              }
+            </div>
+          } @else if (can('Review')) {
+            <div class="review-form" role="group" aria-labelledby="review-title">
+              <p id="review-title"><strong>Como foi o serviço?</strong></p>
+              <div class="rate" role="radiogroup" aria-label="Nota de 1 a 5">
+                @for (n of [1, 2, 3, 4, 5]; track n) {
+                  <button
+                    mat-icon-button
+                    type="button"
+                    role="radio"
+                    [attr.aria-checked]="rating() === n"
+                    [attr.aria-label]="n + (n === 1 ? ' estrela' : ' estrelas')"
+                    [class.on]="rating() >= n"
+                    (click)="rating.set(n)"
+                  >
+                    <mat-icon>{{ rating() >= n ? 'star' : 'star_border' }}</mat-icon>
+                  </button>
+                }
+              </div>
+              <mat-form-field appearance="outline" class="full" subscriptSizing="dynamic">
+                <mat-label>Comentário (opcional)</mat-label>
+                <textarea
+                  matInput
+                  rows="3"
+                  maxlength="1000"
+                  [formControl]="reviewComment"
+                ></textarea>
+              </mat-form-field>
+              <button
+                mat-flat-button
+                type="button"
+                [disabled]="busy() || rating() < 1"
+                (click)="sendReview()"
+              >
+                Enviar avaliação
+              </button>
+            </div>
+          }
 
           @if (can('Decline') || can('Cancel')) {
             @if (confirming(); as kind) {
