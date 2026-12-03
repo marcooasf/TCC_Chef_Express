@@ -36,6 +36,7 @@ public static class DependencyInjection
         // Repositories (one per module)
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IProfessionalSearchRepository, ProfessionalSearchRepository>();
+        services.AddScoped<IProfessionalProfileRepository, ProfessionalProfileRepository>();
         services.AddScoped<DevDataSeeder>();
 
         // Authentication adapters

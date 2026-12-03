@@ -47,6 +47,17 @@ public sealed class ProfessionalProfile : Entity
 
     public bool HasAddress => !string.IsNullOrWhiteSpace(City) && BrazilianStates.IsValid(State);
 
+    public const int DescriptionMaxLength = 2000;
+
+    /// <summary>Upper limit for the hourly price, only to catch typing mistakes (e.g. 15000 instead of 150).</summary>
+    public const decimal BasePriceMax = 10_000m;
+
+    /// <summary>
+    /// Story 2: the profile only shows up in the search once it has an address, an hourly price
+    /// and at least one skill.
+    /// </summary>
+    public bool IsComplete => HasAddress && BasePrice > 0 && Skills.Count > 0;
+
     public ICollection<Skill> Skills { get; private set; } = [];
     public ICollection<AvailableDate> AvailableDates { get; private set; } = [];
 
@@ -102,6 +113,43 @@ public sealed class ProfessionalProfile : Entity
         url.Length <= PhotoUrlMaxLength &&
         ((url.StartsWith('/') && !url.StartsWith("//", StringComparison.Ordinal)) ||
          (Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps));
+
+    /// <summary>Sets the description (required) and the hourly price.</summary>
+    public void UpdateDetails(string description, decimal basePrice)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(description);
+        description = description.Trim();
+        if (description.Length > DescriptionMaxLength)
+            throw new ArgumentException($"Description must have at most {DescriptionMaxLength} characters.", nameof(description));
+        if (basePrice <= 0 || basePrice > BasePriceMax)
+            throw new ArgumentOutOfRangeException(nameof(basePrice), basePrice, $"Base price must be greater than 0 and at most {BasePriceMax}.");
+
+        Description = description;
+        BasePrice = basePrice;
+        Touch();
+    }
+
+    /// <summary>
+    /// Replaces the skill list. Only the difference is applied (removes what left, adds what is new),
+    /// so EF Core touches only the rows that really changed in professional_skills.
+    /// </summary>
+    public void SetSkills(IReadOnlyCollection<Skill> skills)
+    {
+        ArgumentNullException.ThrowIfNull(skills);
+        if (skills.Count == 0)
+            throw new ArgumentException("A professional needs at least one skill.", nameof(skills));
+
+        var newIds = skills.Select(s => s.Id).ToHashSet();
+
+        foreach (var removed in Skills.Where(s => !newIds.Contains(s.Id)).ToList())
+            Skills.Remove(removed);
+
+        var currentIds = Skills.Select(s => s.Id).ToHashSet();
+        foreach (var added in skills.Where(s => currentIds.Add(s.Id)))
+            Skills.Add(added);
+
+        Touch();
+    }
 
     public void SetLocation(GeoPoint point)
     {
