@@ -64,6 +64,15 @@ export interface ProfessionalProfile {
   averageRating: number | null;
   reviewCount: number;
   memberSince: string;
+  /** Latest reviews (task 16), newest first; only the client's first name. */
+  reviews: PublicReview[];
+}
+
+export interface PublicReview {
+  rating: number;
+  comment: string | null;
+  clientFirstName: string;
+  createdAt: string;
 }
 
 export interface AvailableDay {

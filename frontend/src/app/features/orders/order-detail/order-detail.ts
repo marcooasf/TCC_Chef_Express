@@ -36,6 +36,7 @@ import { periodOption } from '../../../core/professionals/day-periods';
 import { MoneyInput } from '../../../shared/money-input/money-input';
 import { Avatar } from '../../../shared/avatar/avatar';
 import { StatusChip } from '../status-chip/status-chip';
+import { Stars } from '../../../shared/stars/stars';
 
 /** The order and the conversation are fetched again every 15 s while the screen is open (no WebSocket). */
 export const POLL_MS = 15_000;
@@ -54,7 +55,7 @@ type CloseKind = 'Decline' | 'Cancel';
 
 /**
  * The order screen (task 14): details, proposal, conversation and the buttons the logged-in user can use now
- * (the API's "actions"). Each side sees only their own fee. Paying is task 15: its button is in place, turned off.
+ * (the API's "actions"). Each side sees only their own fee. Paying (simulated) is task 15.
  */
 @Component({
   selector: 'app-order-detail',
@@ -67,6 +68,7 @@ type CloseKind = 'Decline' | 'Cancel';
     Avatar,
     MoneyInput,
     StatusChip,
+    Stars,
     MatButtonModule,
     MatFormFieldModule,
     MatIconModule,
@@ -92,6 +94,14 @@ export class OrderDetail {
   protected readonly busy = signal(false);
   protected readonly actionError = signal('');
   protected readonly confirming = signal<CloseKind | null>(null);
+  /** Task 16: the client's rating (1 to 5) and comment, before sending. */
+  protected readonly rating = signal(0);
+  protected readonly reviewComment = new FormControl('', {
+    nonNullable: true,
+    validators: Validators.maxLength(1000),
+  });
+  /** The client opened the payment confirmation (task 15). */
+  protected readonly confirmingPayment = signal(false);
   protected readonly reason = new FormControl('', {
     nonNullable: true,
     validators: Validators.maxLength(REASON_MAX),
@@ -111,19 +121,41 @@ export class OrderDetail {
       '',
       [Validators.required, Validators.pattern(NOT_BLANK), Validators.maxLength(TEXT_MAX)],
     ],
-    servicePrice: [null as number | null, Validators.required],
+    hourlyRate: [null as number | null, Validators.required],
+    ingredientsCost: [null as number | null],
   });
-  private readonly price = toSignal(this.proposalForm.controls.servicePrice.valueChanges, {
-    initialValue: null,
+  private readonly proposalValue = toSignal(this.proposalForm.valueChanges, {
+    initialValue: this.proposalForm.getRawValue(),
   });
 
-  /** Live preview while the professional types the price: the fee and what they receive. */
+  /** "Leva tudo": the professional buys the ingredients, so their cost goes into the price. */
+  protected readonly bringsIngredients = computed(
+    () => this.order()?.serviceMode === 'FullService',
+  );
+
+  /**
+   * Live preview while the professional types: hours × hourly rate (+ ingredients) = price, the fee and what they
+   * receive. Same math as the API (OrderProposal.PriceFor).
+   */
   protected readonly preview = computed(() => {
-    const price = this.price();
+    const { hours, hourlyRate, ingredientsCost } = this.proposalValue();
     const fee = this.fee();
-    if (!price || !fee) return null;
+    if (!hours || !hourlyRate || !fee) return null;
+    const labor = Math.round(hours * hourlyRate * 100) / 100;
+    const ingredients = this.bringsIngredients() ? (ingredientsCost ?? 0) : 0;
+    const price = Math.round((labor + ingredients) * 100) / 100;
     const value = feeFor(price, fee);
-    return { fee: value, net: price - value, tooLow: price <= fee.minimum, minimum: fee.minimum };
+    return {
+      hours,
+      hourlyRate,
+      labor,
+      ingredients,
+      price,
+      fee: value,
+      net: price - value,
+      tooLow: price <= fee.minimum,
+      minimum: fee.minimum,
+    };
   });
 
   protected readonly messageText = new FormControl('', {
@@ -163,7 +195,7 @@ export class OrderDetail {
       pattern: 'Conte o que está incluído (ingredientes e utensílios).',
       maxlength: `O texto deve ter no máximo ${TEXT_MAX} caracteres.`,
     },
-    servicePrice: { required: 'Informe o valor do serviço.' },
+    hourlyRate: { required: 'Informe o valor da hora.' },
   };
   protected readonly textMax = TEXT_MAX;
   protected readonly typeLabel = serviceTypeLabel;
@@ -174,6 +206,13 @@ export class OrderDetail {
     effect(() => {
       const id = this.id();
       untracked(() => this.load(id));
+    });
+
+    // The proposal form starts from the profile's hourly rate (the professional can adjust it).
+    effect(() => {
+      const rate = this.order()?.professional.hourlyRate;
+      const control = this.proposalForm.controls.hourlyRate;
+      if (rate && control.value == null) untracked(() => control.setValue(rate));
     });
 
     // Polling: no WebSocket in the MVP. Skipped while the tab is hidden; refreshed when it shows again.
@@ -235,11 +274,35 @@ export class OrderDetail {
       return;
     }
     const value = this.proposalForm.getRawValue();
+    const request = {
+      ...value,
+      ingredients: value.ingredients.trim(),
+      ingredientsCost: this.bringsIngredients() ? (value.ingredientsCost ?? 0) : null,
+    };
     this.run(
-      this.api.sendProposal(this.id(), { ...value, ingredients: value.ingredients.trim() }),
+      this.api.sendProposal(this.id(), request),
       () => this.proposalForm.reset(),
       (apiError) => applyServerErrors(this.proposalForm, apiError),
     );
+  }
+
+  /** Task 15: simulated payment. Books the order's period; a 409 means it is no longer free (or already paid). */
+  protected pay(): void {
+    this.run(this.api.pay(this.id()), () => this.confirmingPayment.set(false));
+  }
+
+  protected markDelivered(): void {
+    this.run(this.api.markDelivered(this.id()));
+  }
+
+  protected complete(): void {
+    this.run(this.api.complete(this.id()));
+  }
+
+  protected sendReview(): void {
+    if (this.rating() < 1 || this.reviewComment.invalid) return;
+    const comment = this.reviewComment.value.trim() || null;
+    this.run(this.api.review(this.id(), this.rating(), comment), () => this.reviewComment.reset());
   }
 
   protected confirmClose(kind: CloseKind): void {

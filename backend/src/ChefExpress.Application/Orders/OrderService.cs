@@ -7,7 +7,7 @@ using ChefExpress.Domain.Users;
 namespace ChefExpress.Application.Orders;
 
 /// <summary>
-/// Task 13. The status rules live in <see cref="Order"/>; this service checks them first (the Can... members)
+/// Tasks 13 and 15. The status rules live in <see cref="Order"/>; this service checks them first (the Can... members)
 /// to answer with a Portuguese error instead of letting the Domain throw.
 /// </summary>
 internal sealed class OrderService(
@@ -101,15 +101,22 @@ internal sealed class OrderService(
         return await ChangeAsync(userId, orderId, asClient: false, "enviar proposta", order =>
         {
             if (order.CanSendProposal(today))
-                return null;
+                return order.ServiceMode == ServiceMode.CookOnly && (request.IngredientsCost ?? 0) != 0
+                    ? Error.Validation(new Dictionary<string, string[]>
+                    {
+                        ["ingredientsCost"] = ["Em \"Só cozinha\" o cliente compra os ingredientes: deixe o custo em zero."],
+                    })
+                    : null;
             return order.Status == OrderStatus.ProposalSent
                 ? OrderErrors.InvalidStatus("Já existe uma proposta esperando a resposta do cliente.")
                 : OrderErrors.InvalidStatus("Esse pedido não está esperando proposta.");
         }, order =>
         {
-            // The fees and the rule used are worked out now and kept in the proposal (README, "Taxa de serviço").
-            var price = request.ServicePrice!.Value;
-            order.SendProposal(request.Hours!.Value, request.Ingredients!, price, feeRule.Calculate(price), today);
+            // Price = hours × hourly rate + ingredients. The fees and the rule used are worked out now and kept in the
+            // proposal (README, "Taxa de serviço").
+            var (hours, rate, ingredientsCost) = (request.Hours!.Value, request.HourlyRate!.Value, request.IngredientsCost ?? 0);
+            var price = OrderProposal.PriceFor(hours, rate, ingredientsCost);
+            order.SendProposal(hours, rate, request.Ingredients!, ingredientsCost, feeRule.Calculate(price), today);
         }, today, cancellationToken);
     }
 
@@ -127,6 +134,92 @@ internal sealed class OrderService(
         return ChangeAsync(userId, orderId, asClient: true, "recusar a proposta",
             order => order.CanAnswerProposal(today) ? null : NoOpenProposal,
             order => order.RejectProposal(), today, cancellationToken);
+    }
+
+    /// <summary>Reason given to the orders cancelled because someone else paid for the same period.</summary>
+    public const string CompetitorPaidReason = "Outro cliente reservou esse período.";
+
+    public async Task<Result<OrderResponse>> PayAsync(Guid userId, Guid orderId, CancellationToken cancellationToken = default)
+    {
+        var today = clock.Today();
+        var order = await FindAsync(userId, orderId, cancellationToken);
+        if (order is null)
+            return OrderErrors.NotFound;
+        if (order.ClientId != userId)
+            return OrderErrors.ClientOnly("pagar o pedido");
+        if (order.IsClosed)
+            return OrderErrors.Closed;
+        if (order.IsExpired(today))
+            return OrderErrors.Expired;
+        if (!order.CanPay(today))
+            return order.Status is OrderStatus.Confirmed or OrderStatus.Delivered
+                ? OrderErrors.InvalidStatus("Esse pedido já foi pago.")
+                : OrderErrors.InvalidStatus("O pagamento libera depois que você aceita a proposta.");
+
+        // The agenda may have changed since the order was made (the chef removed the period, or another order paid).
+        var professional = await profiles.GetWithAgendaByIdAsync(order.ProfessionalProfileId, order.Date, cancellationToken);
+        var day = professional?.FindAvailableDate(order.Date);
+        if (day is null || !day.FreePeriods.HasFlag(order.Period))
+            return OrderErrors.PeriodNotFree;
+
+        order.ConfirmPayment(day, today);
+        foreach (var other in await orders.ListCompetingOpenAsync(order, cancellationToken))
+            other.Cancel(CompetitorPaidReason);
+
+        try
+        {
+            // One save: the booking, this order and the cancelled ones go together, or nothing does.
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+        }
+        catch (ConcurrencyConflictException)
+        {
+            return OrderErrors.PeriodTaken; // another payment booked the period first (see AvailableDateConfiguration)
+        }
+
+        return OrderResponse.From(order, userId, today);
+    }
+
+    public Task<Result<OrderResponse>> MarkDeliveredAsync(Guid userId, Guid orderId, CancellationToken cancellationToken = default)
+    {
+        var today = clock.Today();
+        return ChangeAsync(userId, orderId, asClient: false, "marcar como realizado",
+            order => order.CanMarkDelivered(today) ? null
+                : order.Status == OrderStatus.Confirmed
+                    ? OrderErrors.InvalidStatus("Só dá pra marcar como realizado a partir do dia do pedido.")
+                    : OrderErrors.InvalidStatus("Só pedidos pagos podem ser marcados como realizados."),
+            order => order.MarkDelivered(today), today, cancellationToken, checkExpired: false);
+    }
+
+    public Task<Result<OrderResponse>> CompleteAsync(Guid userId, Guid orderId, CancellationToken cancellationToken = default)
+    {
+        var today = clock.Today();
+        return ChangeAsync(userId, orderId, asClient: true, "confirmar que o serviço foi realizado",
+            order => order.CanComplete ? null
+                : OrderErrors.InvalidStatus("O profissional ainda não marcou o serviço como realizado."),
+            order => order.Complete(), today, cancellationToken, checkExpired: false);
+    }
+
+    public async Task<Result<OrderResponse>> ReviewAsync(
+        Guid userId, Guid orderId, ReviewRequest request, CancellationToken cancellationToken = default)
+    {
+        var errors = OrderValidator.ValidateReview(request);
+        if (errors.Count > 0)
+            return Error.Validation(errors);
+
+        var today = clock.Today();
+        var order = await FindAsync(userId, orderId, cancellationToken);
+        if (order is null)
+            return OrderErrors.NotFound;
+        if (order.ClientId != userId)
+            return OrderErrors.ClientOnly("avaliar o pedido");
+        if (!order.CanReview)
+            return order.Review is not null
+                ? OrderErrors.InvalidStatus("Esse pedido já foi avaliado.")
+                : OrderErrors.InvalidStatus("A avaliação libera depois que você confirma que o serviço foi realizado.");
+
+        order.AddReview(request.Rating!.Value, request.Comment);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+        return OrderResponse.From(order, userId, today);
     }
 
     public Task<Result<OrderResponse>> DeclineAsync(

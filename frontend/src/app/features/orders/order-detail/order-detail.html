@@ -117,8 +117,16 @@
             <dl class="proposal">
               <div>
                 <dt>Horas de trabalho</dt>
-                <dd class="numeric">{{ p.hours | number: '1.0-1' }} h</dd>
+                <dd class="numeric">
+                  {{ p.hours | number: '1.0-1' }} h × {{ p.hourlyRate | currency: 'BRL' }}
+                </dd>
               </div>
+              @if (p.ingredientsCost > 0) {
+                <div>
+                  <dt>Ingredientes</dt>
+                  <dd class="numeric">{{ p.ingredientsCost | currency: 'BRL' }}</dd>
+                </div>
+              }
               <div class="wide">
                 <dt>O que está incluído</dt>
                 <dd>{{ p.ingredients }}</dd>
@@ -163,6 +171,17 @@
                 }
               }
             </p>
+            @if (order()!.paidAt; as paidAt) {
+              <p class="paid" role="status">
+                <mat-icon>verified</mat-icon>
+                <span>
+                  <strong>Pagamento confirmado</strong> em {{ paidAt | date: 'dd/MM, HH:mm' }}.
+                  {{ periodLabel(order()!) }} de {{ day() | date: 'dd/MM' }} está reservada{{
+                    isClient() ? '.' : ' para esse cliente.'
+                  }}
+                </span>
+              </p>
+            }
           } @else {
             <p class="muted">
               {{
@@ -223,13 +242,39 @@
                 }}</mat-error>
               </mat-form-field>
               <mat-form-field appearance="outline">
-                <mat-label>Valor do serviço</mat-label>
+                <mat-label>Valor da hora</mat-label>
                 <span matTextPrefix>R$&nbsp;</span>
-                <input matInput appMoneyInput formControlName="servicePrice" placeholder="0,00" />
+                <input matInput appMoneyInput formControlName="hourlyRate" placeholder="0,00" />
+                <mat-hint>O do seu perfil; ajuste se precisar.</mat-hint>
                 <mat-error>{{
-                  message(proposalForm.controls.servicePrice, proposalMessages.servicePrice)
+                  message(proposalForm.controls.hourlyRate, proposalMessages.hourlyRate)
                 }}</mat-error>
               </mat-form-field>
+              @if (bringsIngredients()) {
+                <mat-form-field appearance="outline">
+                  <mat-label>Custo dos ingredientes</mat-label>
+                  <span matTextPrefix>R$&nbsp;</span>
+                  <input
+                    matInput
+                    appMoneyInput
+                    formControlName="ingredientsCost"
+                    placeholder="0,00"
+                  />
+                  <mat-hint>"Leva tudo": você compra os ingredientes.</mat-hint>
+                  <mat-error>{{
+                    proposalForm.controls.ingredientsCost.getError('server')
+                  }}</mat-error>
+                </mat-form-field>
+              }
+              @if (preview(); as pv) {
+                <p class="preview breakdown" aria-live="polite">
+                  {{ pv.hours | number: '1.0-1' }} h × {{ pv.hourlyRate | currency: 'BRL' }}
+                  @if (pv.ingredients > 0) {
+                    + {{ pv.ingredients | currency: 'BRL' }} de ingredientes
+                  }
+                  = <strong>{{ pv.price | currency: 'BRL' }}</strong>
+                </p>
+              }
               @if (preview(); as pv) {
                 @if (pv.tooLow) {
                   <p class="field-error" role="alert">
@@ -271,15 +316,103 @@
                 Recusar proposta
               </button>
             }
-            @if (can('Pay')) {
-              <!-- Task 15 (Gabriel): turn this button on and call the payment route. -->
-              <button mat-flat-button type="button" class="pay" disabled>
-                <mat-icon>payments</mat-icon>
-                Pagar {{ current()?.clientTotal | currency: 'BRL' }}
+            @if (can('MarkDelivered')) {
+              <button mat-flat-button type="button" [disabled]="busy()" (click)="markDelivered()">
+                <mat-icon>task_alt</mat-icon>
+                Marcar como realizado
               </button>
-              <p class="muted fine">O pagamento chega na próxima etapa.</p>
+              <p class="muted fine">O cliente confirma depois, e aí pode avaliar.</p>
+            }
+            @if (can('Complete')) {
+              <button mat-flat-button type="button" [disabled]="busy()" (click)="complete()">
+                <mat-icon>task_alt</mat-icon>
+                Confirmar que foi realizado
+              </button>
+              <p class="muted fine">O profissional marcou o serviço como realizado.</p>
+            }
+            @if (can('Pay')) {
+              <!-- Task 15: simulated payment, confirmed in a second step. -->
+              @if (confirmingPayment()) {
+                <div class="confirm pay-confirm" role="group" aria-label="Confirmar pagamento">
+                  <p>
+                    <strong>Pagar {{ current()?.clientTotal | currency: 'BRL' }}?</strong>
+                    {{ periodLabel(order()!) }} de {{ day() | date: "EEEE, d 'de' MMMM" }} fica
+                    reservada para você.
+                  </p>
+                  <p class="muted fine">
+                    <mat-icon inline>info</mat-icon>
+                    Pagamento simulado: nenhum valor é cobrado de verdade.
+                  </p>
+                  <div class="actions">
+                    <button mat-flat-button type="button" [disabled]="busy()" (click)="pay()">
+                      <mat-icon>lock</mat-icon>
+                      Confirmar pagamento
+                    </button>
+                    <button mat-button type="button" (click)="confirmingPayment.set(false)">
+                      Voltar
+                    </button>
+                  </div>
+                </div>
+              } @else {
+                <button
+                  mat-flat-button
+                  type="button"
+                  class="pay"
+                  (click)="actionError.set(''); confirmingPayment.set(true)"
+                >
+                  <mat-icon>payments</mat-icon>
+                  Pagar {{ current()?.clientTotal | currency: 'BRL' }}
+                </button>
+              }
             }
           </div>
+
+          <!-- Task 16: review of the completed order. -->
+          @if (order()!.review; as review) {
+            <div class="review-done">
+              <p class="label">{{ isClient() ? 'Sua avaliação' : 'Avaliação do cliente' }}</p>
+              <app-stars [rating]="review.rating" />
+              @if (review.comment) {
+                <p>“{{ review.comment }}”</p>
+              }
+            </div>
+          } @else if (can('Review')) {
+            <div class="review-form" role="group" aria-labelledby="review-title">
+              <p id="review-title"><strong>Como foi o serviço?</strong></p>
+              <div class="rate" role="radiogroup" aria-label="Nota de 1 a 5">
+                @for (n of [1, 2, 3, 4, 5]; track n) {
+                  <button
+                    mat-icon-button
+                    type="button"
+                    role="radio"
+                    [attr.aria-checked]="rating() === n"
+                    [attr.aria-label]="n + (n === 1 ? ' estrela' : ' estrelas')"
+                    [class.on]="rating() >= n"
+                    (click)="rating.set(n)"
+                  >
+                    <mat-icon>{{ rating() >= n ? 'star' : 'star_border' }}</mat-icon>
+                  </button>
+                }
+              </div>
+              <mat-form-field appearance="outline" class="full" subscriptSizing="dynamic">
+                <mat-label>Comentário (opcional)</mat-label>
+                <textarea
+                  matInput
+                  rows="3"
+                  maxlength="1000"
+                  [formControl]="reviewComment"
+                ></textarea>
+              </mat-form-field>
+              <button
+                mat-flat-button
+                type="button"
+                [disabled]="busy() || rating() < 1"
+                (click)="sendReview()"
+              >
+                Enviar avaliação
+              </button>
+            </div>
+          }
 
           @if (can('Decline') || can('Cancel')) {
             @if (confirming(); as kind) {

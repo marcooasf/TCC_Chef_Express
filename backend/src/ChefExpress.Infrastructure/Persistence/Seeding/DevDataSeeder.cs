@@ -1,6 +1,7 @@
 using ChefExpress.Application.Abstractions.Authentication;
 using ChefExpress.Application.Common;
 using ChefExpress.Domain.Geography;
+using ChefExpress.Domain.Orders;
 using ChefExpress.Domain.Professionals;
 using ChefExpress.Domain.Users;
 
@@ -11,10 +12,12 @@ namespace ChefExpress.Infrastructure.Persistence.Seeding;
 
 /// <summary>
 /// Creates the <see cref="DevSeedData"/> accounts that are missing and moves the agendas of the
-/// existing ones to today (<see cref="SeedAgenda"/>). Safe to run on every start.
+/// existing ones to today (<see cref="SeedAgenda"/>), then adds the demo orders (<see cref="DevSeedOrders"/>).
+/// Safe to run on every start.
 /// Description, base price and skills have no domain methods yet (task 6), so they are set through EF.
 /// </summary>
-internal sealed class DevDataSeeder(AppDbContext db, IPasswordHasher passwordHasher, TimeProvider clock, ILogger<DevDataSeeder> logger)
+internal sealed class DevDataSeeder(
+    AppDbContext db, IPasswordHasher passwordHasher, ServiceFeeRule feeRule, TimeProvider clock, ILogger<DevDataSeeder> logger)
 {
     public async Task SeedAsync(CancellationToken cancellationToken = default)
     {
@@ -24,6 +27,14 @@ internal sealed class DevDataSeeder(AppDbContext db, IPasswordHasher passwordHas
 
         await db.SaveChangesAsync(cancellationToken);
 
+        // After saving: the demo orders need the accounts in the database.
+        var (history, todayOrder) = await SeedDemoOrdersAsync(today, cancellationToken);
+        await db.SaveChangesAsync(cancellationToken);
+
+        if (history > 0)
+            logger.LogInformation("Development seed: created {Count} completed and reviewed demo order(s).", history);
+        if (todayOrder)
+            logger.LogInformation("Development seed: created today's paid demo order (Carla and Ana).");
         if (created > 0)
             logger.LogInformation("Development seed: created {Count} test account(s) (password: {Password}).",
                 created, DevSeedData.Password);
@@ -128,5 +139,97 @@ internal sealed class DevDataSeeder(AppDbContext db, IPasswordHasher passwordHas
             profile.Skills.Add(skills[id]);
 
         Apply(profile, SeedAgenda.Plan([], data.Dates, today));
+    }
+
+    /// <summary>
+    /// The demo orders: the reviewed history (once per chef without reviews) and today's paid order (once a day).
+    /// Every step goes through the domain, with the "today" of the time it happened.
+    /// </summary>
+    private async Task<(int History, bool Today)> SeedDemoOrdersAsync(DateOnly today, CancellationToken cancellationToken)
+    {
+        var emails = DevSeedOrders.History.SelectMany(o => new[] { o.ClientEmail, o.ChefEmail })
+            .Concat([DevSeedOrders.Today.ClientEmail, DevSeedOrders.Today.ChefEmail])
+            .Distinct().ToList();
+        var users = await db.Users
+            .Include(u => u.ProfessionalProfile).ThenInclude(p => p!.AvailableDates)
+            .Where(u => emails.Contains(u.Email))
+            .AsSplitQuery()
+            .ToDictionaryAsync(u => u.Email, cancellationToken);
+        if (users.Count < emails.Count)
+            return (0, false); // an account is missing (renamed seed?): skip the demo orders
+
+        var reviewedChefs = await db.Reviews.Select(r => r.ProfessionalProfileId).Distinct().ToListAsync(cancellationToken);
+        var history = 0;
+        foreach (var seed in DevSeedOrders.History)
+        {
+            var chef = users[seed.ChefEmail].ProfessionalProfile!;
+            if (reviewedChefs.Contains(chef.Id))
+                continue;
+
+            var date = today.AddDays(-seed.DaysAgo);
+            var then = date.AddDays(-7); // ordered a week before
+            var order = PaidOrder(users[seed.ClientEmail], chef, date, seed.Period, seed.Type, seed.Mode, seed.Guests,
+                seed.Description, seed.Hours, seed.IngredientsCost, seed.Included, then);
+            order.MarkDelivered(date);
+            order.Complete();
+            order.AddReview(seed.Rating, seed.Comment);
+            db.Orders.Add(order);
+            history++;
+        }
+
+        var t = DevSeedOrders.Today;
+        var client = users[t.ClientEmail];
+        var todayChef = users[t.ChefEmail].ProfessionalProfile!;
+        var hasToday = await db.Orders.AnyAsync(o => o.ClientId == client.Id && o.ProfessionalProfileId == todayChef.Id
+            && o.Date == today && (o.Status == OrderStatus.Confirmed || o.Status == OrderStatus.Delivered
+                || o.Status == OrderStatus.Completed), cancellationToken);
+        if (hasToday || todayChef.FindAvailableDate(today) is { } day && day.BookedPeriods.HasFlag(t.Period))
+            return (history, false);
+
+        var todayOrder = Order.Create(client, todayChef, OpenDay(todayChef, today, t.Period), t.Period, t.Type, t.Mode,
+            t.Guests, t.Description, today);
+        foreach (var message in t.Messages.Take(2))
+            todayOrder.AddMessage(message.FromClient ? client.Id : todayChef.UserId, message.Text);
+        Propose(todayOrder, todayChef, t.Hours, t.IngredientsCost, t.Included, today);
+        todayOrder.AcceptProposal(today);
+        todayOrder.ConfirmPayment(todayChef.FindAvailableDate(today)!, today);
+        foreach (var message in t.Messages.Skip(2))
+            todayOrder.AddMessage(message.FromClient ? client.Id : todayChef.UserId, message.Text);
+        db.Orders.Add(todayOrder);
+        return (history, true);
+    }
+
+    /// <summary>Order created, proposed, accepted and paid, all on <paramref name="then"/>.</summary>
+    private Order PaidOrder(User client, ProfessionalProfile chef, DateOnly date, DayPeriods period, ServiceType type,
+        ServiceMode mode, int guests, string description, decimal hours, decimal ingredientsCost, string included, DateOnly then)
+    {
+        var order = Order.Create(client, chef, OpenDay(chef, date, period), period, type, mode, guests, description, then);
+        Propose(order, chef, hours, ingredientsCost, included, then);
+        order.AcceptProposal(then);
+        order.ConfirmPayment(chef.FindAvailableDate(date)!, then);
+        return order;
+    }
+
+    /// <summary>Proposal at the chef's profile rate, with the fees of the current rule (like a real one).</summary>
+    private void Propose(Order order, ProfessionalProfile chef, decimal hours, decimal ingredientsCost, string included, DateOnly then)
+    {
+        var price = OrderProposal.PriceFor(hours, chef.BasePrice, ingredientsCost);
+        order.SendProposal(hours, chef.BasePrice, included, ingredientsCost, feeRule.Calculate(price), then);
+    }
+
+    /// <summary>Makes sure the chef offers this period on that day (adds the day or the period) and returns the date.</summary>
+    private static DateOnly OpenDay(ProfessionalProfile chef, DateOnly date, DayPeriods period)
+    {
+        if (chef.FindAvailableDate(date) is { } day)
+        {
+            if (!day.Periods.HasFlag(period))
+                day.SetPeriods(day.Periods | period);
+        }
+        else
+        {
+            chef.AddAvailableDate(date, period);
+        }
+
+        return date;
     }
 }

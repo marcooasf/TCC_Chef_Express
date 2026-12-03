@@ -29,7 +29,16 @@ export type OrderAction =
   /** Task 16. */
   | 'MarkDelivered'
   /** Task 16. */
-  | 'Complete';
+  | 'Complete'
+  /** Task 16: the client rates the completed order. */
+  | 'Review';
+
+/** The client's review of a completed order (task 16). */
+export interface OrderReview {
+  rating: number;
+  comment: string | null;
+  createdAt: string;
+}
 
 /** Body of POST /api/orders. */
 export interface CreateOrderRequest {
@@ -44,10 +53,13 @@ export interface CreateOrderRequest {
   description: string;
 }
 
+/** The price is worked out by the API: hours × hourly rate + ingredients cost. */
 export interface SendProposalRequest {
   hours: number | null;
   ingredients: string;
-  servicePrice: number | null;
+  hourlyRate: number | null;
+  /** Only with "Leva tudo" (FullService); null or 0 otherwise. */
+  ingredientsCost: number | null;
 }
 
 /**
@@ -57,7 +69,10 @@ export interface SendProposalRequest {
 export interface Proposal {
   id: string;
   hours: number;
+  hourlyRate: number;
   ingredients: string;
+  ingredientsCost: number;
+  /** hours × hourlyRate + ingredientsCost */
   servicePrice: number;
   clientFee: number | null;
   clientTotal: number | null;
@@ -85,10 +100,20 @@ export interface Order {
   viewerRole: UserRole;
   client: { id: string; name: string };
   /** id = profile id; userId = the professional's user (author of their messages). */
-  professional: { id: string; userId: string; name: string; photoUrl: string | null };
+  /** hourlyRate: the profile's current rate (the proposal form starts from it). */
+  professional: {
+    id: string;
+    userId: string;
+    name: string;
+    photoUrl: string | null;
+    hourlyRate: number;
+  };
   /** Oldest first: the last one is the current (or accepted) proposal. */
   proposals: Proposal[];
   actions: OrderAction[];
+  /** When the simulated payment was confirmed (task 15); null while not paid. */
+  paidAt: string | null;
+  review: OrderReview | null;
   createdAt: string;
   updatedAt: string;
 }

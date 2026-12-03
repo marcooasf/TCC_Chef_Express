@@ -18,6 +18,7 @@ namespace ChefExpress.Infrastructure.Persistence.Repositories;
 internal sealed class ProfessionalSearchRepository(AppDbContext db) : IProfessionalSearchRepository
 {
     private const int PublicProfileMaxDates = 90;
+    private const int PublicProfileMaxReviews = 10;
 
     public async Task<PagedResult<ProfessionalCard>> SearchAsync(
         ProfessionalSearchCriteria criteria, CancellationToken cancellationToken = default)
@@ -69,6 +70,9 @@ internal sealed class ProfessionalSearchRepository(AppDbContext db) : IProfessio
                 p.BasePrice,
                 p.Latitude,
                 p.Longitude,
+                // Task 16: scalar subqueries on the reviews (one row per completed and reviewed order).
+                Rating = db.Reviews.Where(r => r.ProfessionalProfileId == p.Id).Average(r => (double?)r.Rating),
+                Reviews = db.Reviews.Count(r => r.ProfessionalProfileId == p.Id),
                 Skills = p.Skills.OrderBy(s => s.Name).Select(s => new SkillResponse(s.Id, s.Name)).ToList(),
                 // Two scalar subqueries: MariaDB has no LATERAL join for a "first row" projection.
                 NextDate = p.AvailableDates
@@ -104,8 +108,8 @@ internal sealed class ProfessionalSearchRepository(AppDbContext db) : IProfessio
             criteria.Origin is { } from && r.Latitude is { } lat && r.Longitude is { } lon
                 ? Math.Round(from.DistanceKmTo(new GeoPoint(lat, lon)), 1)
                 : null,
-            AverageRating: null,
-            ReviewCount: 0)).ToList();
+            AverageRating: r.Rating is { } avg ? Math.Round(avg, 1) : null,
+            ReviewCount: r.Reviews)).ToList();
 
         return new PagedResult<ProfessionalCard>(items, criteria.Page, criteria.PageSize, total);
     }
@@ -126,6 +130,8 @@ internal sealed class ProfessionalSearchRepository(AppDbContext db) : IProfessio
                 p.Neighborhood,
                 p.BasePrice,
                 MemberSince = p.User.CreatedAt,
+                Rating = db.Reviews.Where(r => r.ProfessionalProfileId == p.Id).Average(r => (double?)r.Rating),
+                ReviewCount = db.Reviews.Count(r => r.ProfessionalProfileId == p.Id),
                 Skills = p.Skills.OrderBy(s => s.Name).Select(s => new SkillResponse(s.Id, s.Name)).ToList(),
                 Dates = p.AvailableDates
                     .Where(d => d.Date >= today && (d.Periods ^ d.BookedPeriods) != DayPeriods.None)
@@ -137,12 +143,22 @@ internal sealed class ProfessionalSearchRepository(AppDbContext db) : IProfessio
             .AsSplitQuery()
             .FirstOrDefaultAsync(cancellationToken);
 
-        return row is null
-            ? null
-            : new ProfessionalPublicProfile(
-                row.Id, row.Name, row.PhotoUrl, row.Description, row.City, row.State, row.Neighborhood, row.BasePrice,
-                row.Skills, row.Dates.Select(d => new AvailableDay(d.Date, d.Periods.Split())).ToList(),
-                AverageRating: null, ReviewCount: 0, row.MemberSince);
+        if (row is null)
+            return null;
+
+        // Latest reviews with the client's first name only (privacy).
+        var reviews = await db.Reviews.AsNoTracking()
+            .Where(r => r.ProfessionalProfileId == profileId)
+            .OrderByDescending(r => r.CreatedAt)
+            .Take(PublicProfileMaxReviews)
+            .Join(db.Orders, r => r.OrderId, o => o.Id, (r, o) => new { r.Rating, r.Comment, r.CreatedAt, o.Client.Name })
+            .ToListAsync(cancellationToken);
+
+        return new ProfessionalPublicProfile(
+            row.Id, row.Name, row.PhotoUrl, row.Description, row.City, row.State, row.Neighborhood, row.BasePrice,
+            row.Skills, row.Dates.Select(d => new AvailableDay(d.Date, d.Periods.Split())).ToList(),
+            row.Rating is { } avg ? Math.Round(avg, 1) : null, row.ReviewCount, row.MemberSince,
+            [.. reviews.Select(r => new PublicReview(r.Rating, r.Comment, r.Name.Split(' ')[0], r.CreatedAt))]);
     }
 
     public async Task<IReadOnlyList<SkillResponse>> GetSkillsAsync(CancellationToken cancellationToken = default) =>

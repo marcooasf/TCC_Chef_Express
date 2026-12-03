@@ -79,6 +79,15 @@ acrescente uma conta lá.
 | `chef.sem-mapa@chefexpress.dev` | Profissional | Eduardo Pires | Sem coordenadas (falha no mapa): só aparece pelo filtro de cidade; nome com acento |
 | `chef.novo@chefexpress.dev` | Profissional | Fernanda Dias | Acabou de se cadastrar: perfil vazio, não deve aparecer na busca |
 
+**Pedidos de demonstração** (`DevSeedOrders`, para a apresentação):
+
+- **Histórico avaliado:** 9 pedidos já concluídos e avaliados, de 6 a 40 dias atrás. Ana 4,7 (3), Juliana 4,5 (2),
+  Marcos 5,0 (2), Bruno 4,0 (1) e Rafael 5,0 (1). Helena, Patrícia e Eduardo ficam sem avaliação de propósito, pra busca
+  mostrar os dois estados. É criado uma vez por chef, só enquanto ele não tem nenhuma avaliação.
+- **Pedido pago de hoje:** Carla e Ana, à noite, já pago (3 h × R$ 180 + R$ 120 de ingredientes), com conversa. Serve
+  pra mostrar ao vivo o fim do fluxo: entre como a Ana e clique em "Marcar como realizado"; depois, como a Carla, em
+  "Confirmar que foi realizado" e avalie. Um novo é criado a cada dia em que a API sobe.
+
 Para recriar tudo do zero: apague o banco (`docker compose down -v`, ou `DROP DATABASE chefexpress;` no MariaDB local)
 e suba a API de novo.
 
@@ -166,7 +175,7 @@ Por que assim:
 
 ---
 
-## Banco de dados (migrations `InitialCreate`, `AddProfileLocation`, `AddUserAuthentication`, `UseClientGeneratedIds`, `AddOrders` e `BookByPeriod`)
+## Banco de dados (migrations `InitialCreate`, `AddProfileLocation`, `AddUserAuthentication`, `UseClientGeneratedIds`, `AddOrders`, `BookByPeriod`, `AddOrderPayment`, `AddOrderReviews` e `ProposalByHour`)
 
 | Tabela                  | Conteúdo                                                                 |
 |-------------------------|--------------------------------------------------------------------------|
@@ -294,7 +303,7 @@ Nada de geocodificação em massa: só chamamos ao salvar um perfil, nunca duran
 - Sem ponto de referência, a ordem é **preço (menor primeiro)**. Perfis sem coordenadas só aparecem pelo filtro de cidade/UF.
 - "Hoje" segue o **horário de Brasília**, não o relógio do servidor (que no Docker está em UTC).
 - Resposta: `{ items, page, pageSize, totalCount, totalPages }`; cada item traz `nextAvailableDate`
-  (a data filtrada ou o próximo dia livre) e `nextAvailablePeriods` (períodos livres nesse dia, ex.: `["Morning","Evening"]`). `averageRating`/`reviewCount` ficam vazios até a tarefa 16.
+  (a data filtrada ou o próximo dia livre) e `nextAvailablePeriods` (períodos livres nesse dia, ex.: `["Morning","Evening"]`). `averageRating`/`reviewCount` vêm das avaliações (tarefa 16).
 - `GET /api/professionals/{id}`: mesmos dados + `availableDates` (próximos dias livres, cada um `{ date, periods }`) e `memberSince`;
   `404 Professional.NotFound` se o perfil não existir ou estiver incompleto.
 
@@ -326,17 +335,33 @@ Rotas em `api/orders`, para usuário logado. O usuário vem do token; **pedido d
   modalidades: `CookOnly` (só cozinha) ou `FullService` (leva ingredientes e utensílios).
 - O pedido aberto traz **`actions`**: o que quem está logado pode fazer agora (`SendMessage`, `SendProposal`, `Decline`,
   `AcceptProposal`, `RejectProposal`, `Cancel`, `Pay`, `MarkDelivered`, `Complete`). A tela só mostra esses botões.
-  `Pay` (tarefa 15) e `MarkDelivered`/`Complete` (tarefa 16) já aparecem quando o pedido permite.
+  `Review` aparece pro cliente no pedido concluído e ainda não avaliado.
 - **Cada lado vê só a própria taxa:** o cliente recebe `clientFee` e `clientTotal`; o profissional, `professionalFee` e
   `professionalNet`. Os números do outro lado vêm `null`.
 - **Taxa:** `ServiceFee` no `appsettings.json` (`ClientPercent`, `ClientMinimum`, `ProfessionalPercent`,
   `ProfessionalMinimum`; percentual como fração, 0,05 = 5%). A regra fica em `ServiceFeeRule` (Domain); número inválido
   impede a API de subir. O valor do serviço tem que ser maior que a taxa mínima do profissional.
+- **Proposta por hora:** `POST /api/orders/{id}/proposals` com `{ hours, ingredients, hourlyRate, ingredientsCost? }`.
+  O valor do serviço é calculado: **horas × valor da hora + custo dos ingredientes**, e as taxas incidem sobre ele.
+  O valor da hora começa no do perfil (`professional.hourlyRate` no pedido) e o chef pode ajustar; o custo dos
+  ingredientes só vale em "Leva tudo" (`FullService`), em "Só cozinha" tem que ser zero. A proposta guarda o valor da
+  hora e o custo usados (migration `ProposalByHour`; propostas antigas ficaram com `valor / horas` e custo zero).
+- **Pagamento simulado (tarefa 15):** `POST /api/orders/{id}/pay` (só o cliente do pedido, com a proposta aceita).
+  Nada é cobrado de verdade. Numa só gravação: o pedido vira `Confirmed` (com `paidAt`), o período do pedido fica
+  reservado na agenda do chef (só aquele período, o resto do dia continua livre) e os outros pedidos abertos pro mesmo
+  chef, dia e período são cancelados com o motivo "Outro cliente reservou esse período.".
+  Dois clientes pagando o mesmo período ao mesmo tempo: o `BookedPeriods` do dia é token de concorrência, então só o
+  primeiro grava; o segundo recebe `409 Order.PeriodTaken` e nada é cobrado.
+- **Conclusão e avaliação (tarefa 16):** `POST /api/orders/{id}/deliver` (profissional, a partir do dia do pedido),
+  `POST /api/orders/{id}/complete` (cliente confirma) e `POST /api/orders/{id}/review` (cliente, uma vez:
+  `{ rating: 1..5, comment? }`). A busca e o perfil público mostram a nota média e a quantidade; o perfil traz as
+  últimas 10 avaliações, só com o primeiro nome do cliente.
 - Erros (campo `code`): `Validation` (400 por campo), `Order.NotFound` (404), `Order.ClientsOnly`, `Order.ClientOnly`,
-  `Order.ProfessionalOnly` (403), `Order.PeriodNotFree`, `Order.Duplicate`, `Order.Expired`, `Order.Closed`,
-  `Order.InvalidStatus` (409).
+  `Order.ProfessionalOnly` (403), `Order.PeriodNotFree`, `Order.PeriodTaken`, `Order.Duplicate`, `Order.Expired`,
+  `Order.Closed`, `Order.InvalidStatus` (409).
 - Telas: `/pedidos/novo` (a partir do perfil público), `/pedidos` (abas Em andamento e Encerrados) e `/pedidos/:id`
-  (dados, conversa que atualiza a cada 15 s, proposta e botões). Passo a passo em `docs/tarefa-13-14`.
+  (dados, conversa que atualiza a cada 15 s, proposta e botões; o cliente paga ali, com uma confirmação antes).
+  Passo a passo em `docs/tarefa-13-14`.
 
 Exemplos prontos em `backend/src/ChefExpress.Api/ChefExpress.Api.http`.
 
@@ -371,9 +396,9 @@ geolocalização, que é a base da busca.
 | 12 | Tabelas de pedidos e mensagens (C# + MariaDB)     | 2h    | Marco       | ✅     |
 | 13 | Rotas de conversa e proposta, com a taxa (C#)     | 3h    | Marco       | ✅     |
 | 14 | Tela de negociação / chat do pedido (Angular)     | 3h    | Marco       | ✅     |
-| 15 | Pagamento simulado e reserva da data (C# + Angular) | 2h  | Gabriel     | ⏳     |
-| 16 | Rota de conclusão e avaliação (C#)                | 2h    | Gabriel     | ⏳     |
-| 17 | Tela de avaliação e nota média (Angular)          | 2h    | Gabriel     | ⏳     |
+| 15 | Pagamento simulado e reserva da data (C# + Angular) | 2h  | Gabriel     | ✅     |
+| 16 | Rota de conclusão e avaliação (C#)                | 2h    | Gabriel     | ✅     |
+| 17 | Tela de avaliação e nota média (Angular)          | 2h    | Gabriel     | ✅     |
 | 18 | Revisão geral e teste do fluxo completo           | 2h    | Os dois     | ⏳     |
 
 Total: Marco 15h, Gabriel 14h, mais 2h juntos na tarefa 18.

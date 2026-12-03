@@ -22,6 +22,21 @@ public interface IOrderService
 
     Task<Result<OrderResponse>> RejectProposalAsync(Guid userId, Guid orderId, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Task 15: the client pays (simulated) for the accepted proposal. Books the order's period in the agenda and
+    /// cancels the other open orders for the same professional, day and period.
+    /// </summary>
+    Task<Result<OrderResponse>> PayAsync(Guid userId, Guid orderId, CancellationToken cancellationToken = default);
+
+    /// <summary>Task 16: the professional says the service was done (from the order's day on).</summary>
+    Task<Result<OrderResponse>> MarkDeliveredAsync(Guid userId, Guid orderId, CancellationToken cancellationToken = default);
+
+    /// <summary>Task 16: the client confirms the service was done; the review opens.</summary>
+    Task<Result<OrderResponse>> CompleteAsync(Guid userId, Guid orderId, CancellationToken cancellationToken = default);
+
+    /// <summary>Task 16: the client rates the completed order, once.</summary>
+    Task<Result<OrderResponse>> ReviewAsync(Guid userId, Guid orderId, ReviewRequest request, CancellationToken cancellationToken = default);
+
     Task<Result<OrderResponse>> DeclineAsync(Guid userId, Guid orderId, CloseOrderRequest? request, CancellationToken cancellationToken = default);
 
     Task<Result<OrderResponse>> CancelAsync(Guid userId, Guid orderId, CloseOrderRequest? request, CancellationToken cancellationToken = default);

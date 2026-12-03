@@ -77,7 +77,11 @@ public sealed record ProfessionalPublicProfile(
     IReadOnlyList<AvailableDay> AvailableDates,
     double? AverageRating,
     int ReviewCount,
-    DateTime MemberSince);
+    DateTime MemberSince,
+    IReadOnlyList<PublicReview> Reviews);
+
+/// <summary>A review on the public profile (task 16): only the client's first name is shown.</summary>
+public sealed record PublicReview(int Rating, string? Comment, string ClientFirstName, DateTime CreatedAt);
 
 /// <summary>A free day and its free periods, in day order.</summary>
 public sealed record AvailableDay(DateOnly Date, IReadOnlyList<DayPeriods> Periods);

@@ -29,7 +29,9 @@ describe('OrdersApi', () => {
 
   it('calls each action on its own route', () => {
     const { api, http } = setup();
-    api.sendProposal('o1', { hours: 4, ingredients: 'Carnes', servicePrice: 400 }).subscribe();
+    api
+      .sendProposal('o1', { hours: 4, ingredients: 'Carnes', hourlyRate: 80, ingredientsCost: 80 })
+      .subscribe();
     api.acceptProposal('o1').subscribe();
     api.rejectProposal('o1').subscribe();
     api.decline('o1', 'Sem agenda').subscribe();
@@ -39,7 +41,8 @@ describe('OrdersApi', () => {
     expect(http.expectOne('/api/orders/o1/proposals').request.body).toEqual({
       hours: 4,
       ingredients: 'Carnes',
-      servicePrice: 400,
+      hourlyRate: 80,
+      ingredientsCost: 80,
     });
     http.expectOne('/api/orders/o1/proposal/accept');
     http.expectOne('/api/orders/o1/proposal/reject');

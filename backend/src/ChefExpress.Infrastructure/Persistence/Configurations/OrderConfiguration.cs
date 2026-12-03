@@ -32,6 +32,9 @@ internal sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
 
         builder.Ignore(o => o.CurrentProposal);
 
+        // Task 16: one review per order.
+        builder.HasOne(o => o.Review).WithOne().HasForeignKey<OrderReview>(r => r.OrderId).OnDelete(DeleteBehavior.Cascade);
+
         // Client's "my orders", newest first.
         builder.HasIndex(o => new { o.ClientId, o.CreatedAt });
         // Professional's orders, and "other orders on the same day" (task 15).

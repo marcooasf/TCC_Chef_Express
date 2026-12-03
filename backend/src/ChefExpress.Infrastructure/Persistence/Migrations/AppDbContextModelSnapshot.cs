@@ -49,6 +49,9 @@ namespace ChefExpress.Infrastructure.Persistence.Migrations
                     b.Property<int>("GuestCount")
                         .HasColumnType("int");
 
+                    b.Property<DateTime?>("PaidAt")
+                        .HasColumnType("datetime(6)");
+
                     b.Property<string>("Period")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -131,6 +134,10 @@ namespace ChefExpress.Infrastructure.Persistence.Migrations
                         .HasPrecision(5, 4)
                         .HasColumnType("decimal(5,4)");
 
+                    b.Property<decimal>("HourlyRate")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
                     b.Property<decimal>("Hours")
                         .HasPrecision(4, 1)
                         .HasColumnType("decimal(4,1)");
@@ -139,6 +146,10 @@ namespace ChefExpress.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(2000)
                         .HasColumnType("varchar(2000)");
+
+                    b.Property<decimal>("IngredientsCost")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
 
                     b.Property<Guid>("OrderId")
                         .HasColumnType("char(36)");
@@ -177,12 +188,44 @@ namespace ChefExpress.Infrastructure.Persistence.Migrations
                     b.ToTable("order_proposals", (string)null);
                 });
 
+            modelBuilder.Entity("ChefExpress.Domain.Orders.OrderReview", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("Comment")
+                        .HasMaxLength(1000)
+                        .HasColumnType("varchar(1000)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid>("ProfessionalProfileId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<int>("Rating")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrderId")
+                        .IsUnique();
+
+                    b.HasIndex("ProfessionalProfileId", "CreatedAt");
+
+                    b.ToTable("order_reviews", (string)null);
+                });
+
             modelBuilder.Entity("ChefExpress.Domain.Professionals.AvailableDate", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("char(36)");
 
                     b.Property<byte>("BookedPeriods")
+                        .IsConcurrencyToken()
                         .HasColumnType("tinyint unsigned");
 
                     b.Property<DateOnly>("Date")
@@ -402,6 +445,21 @@ namespace ChefExpress.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("ChefExpress.Domain.Orders.OrderReview", b =>
+                {
+                    b.HasOne("ChefExpress.Domain.Orders.Order", null)
+                        .WithOne("Review")
+                        .HasForeignKey("ChefExpress.Domain.Orders.OrderReview", "OrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ChefExpress.Domain.Professionals.ProfessionalProfile", null)
+                        .WithMany()
+                        .HasForeignKey("ProfessionalProfileId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("ChefExpress.Domain.Professionals.AvailableDate", b =>
                 {
                     b.HasOne("ChefExpress.Domain.Professionals.ProfessionalProfile", null)
@@ -442,6 +500,8 @@ namespace ChefExpress.Infrastructure.Persistence.Migrations
                     b.Navigation("Messages");
 
                     b.Navigation("Proposals");
+
+                    b.Navigation("Review");
                 });
 
             modelBuilder.Entity("ChefExpress.Domain.Professionals.ProfessionalProfile", b =>
