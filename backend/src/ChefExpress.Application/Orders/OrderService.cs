@@ -172,6 +172,49 @@ internal sealed class OrderService(
         return OrderResponse.From(order, userId, today);
     }
 
+    public Task<Result<OrderResponse>> MarkDeliveredAsync(Guid userId, Guid orderId, CancellationToken cancellationToken = default)
+    {
+        var today = clock.Today();
+        return ChangeAsync(userId, orderId, asClient: false, "marcar como realizado",
+            order => order.CanMarkDelivered(today) ? null
+                : order.Status == OrderStatus.Confirmed
+                    ? OrderErrors.InvalidStatus("Só dá pra marcar como realizado a partir do dia do pedido.")
+                    : OrderErrors.InvalidStatus("Só pedidos pagos podem ser marcados como realizados."),
+            order => order.MarkDelivered(today), today, cancellationToken, checkExpired: false);
+    }
+
+    public Task<Result<OrderResponse>> CompleteAsync(Guid userId, Guid orderId, CancellationToken cancellationToken = default)
+    {
+        var today = clock.Today();
+        return ChangeAsync(userId, orderId, asClient: true, "confirmar que o serviço foi realizado",
+            order => order.CanComplete ? null
+                : OrderErrors.InvalidStatus("O profissional ainda não marcou o serviço como realizado."),
+            order => order.Complete(), today, cancellationToken, checkExpired: false);
+    }
+
+    public async Task<Result<OrderResponse>> ReviewAsync(
+        Guid userId, Guid orderId, ReviewRequest request, CancellationToken cancellationToken = default)
+    {
+        var errors = OrderValidator.ValidateReview(request);
+        if (errors.Count > 0)
+            return Error.Validation(errors);
+
+        var today = clock.Today();
+        var order = await FindAsync(userId, orderId, cancellationToken);
+        if (order is null)
+            return OrderErrors.NotFound;
+        if (order.ClientId != userId)
+            return OrderErrors.ClientOnly("avaliar o pedido");
+        if (!order.CanReview)
+            return order.Review is not null
+                ? OrderErrors.InvalidStatus("Esse pedido já foi avaliado.")
+                : OrderErrors.InvalidStatus("A avaliação libera depois que você confirma que o serviço foi realizado.");
+
+        order.AddReview(request.Rating!.Value, request.Comment);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+        return OrderResponse.From(order, userId, today);
+    }
+
     public Task<Result<OrderResponse>> DeclineAsync(
         Guid userId, Guid orderId, CloseOrderRequest? request, CancellationToken cancellationToken = default)
     {

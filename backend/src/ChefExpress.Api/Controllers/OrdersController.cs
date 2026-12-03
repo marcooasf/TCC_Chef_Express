@@ -108,6 +108,34 @@ public sealed class OrdersController(IOrderService orders) : ControllerBase
     public Task<IActionResult> Pay(Guid id, CancellationToken cancellationToken) =>
         Run(userId => orders.PayAsync(userId, id, cancellationToken));
 
+    /// <summary>O profissional marca o serviço como realizado (a partir do dia do pedido) (tarefa 16).</summary>
+    [HttpPost("{id:guid}/deliver")]
+    [ProducesResponseType<OrderResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public Task<IActionResult> MarkDelivered(Guid id, CancellationToken cancellationToken) =>
+        Run(userId => orders.MarkDeliveredAsync(userId, id, cancellationToken));
+
+    /// <summary>O cliente confirma que o serviço foi realizado; o pedido fica concluído e a avaliação libera (tarefa 16).</summary>
+    [HttpPost("{id:guid}/complete")]
+    [ProducesResponseType<OrderResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public Task<IActionResult> Complete(Guid id, CancellationToken cancellationToken) =>
+        Run(userId => orders.CompleteAsync(userId, id, cancellationToken));
+
+    /// <summary>O cliente avalia o pedido concluído: nota de 1 a 5 e comentário opcional, uma vez (tarefa 16).</summary>
+    [HttpPost("{id:guid}/review")]
+    [ProducesResponseType<OrderResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public Task<IActionResult> Review(Guid id, ReviewRequest request, CancellationToken cancellationToken) =>
+        Run(userId => orders.ReviewAsync(userId, id, request, cancellationToken));
+
     /// <summary>O profissional recusa o pedido (motivo opcional).</summary>
     [HttpPost("{id:guid}/decline")]
     [ProducesResponseType<OrderResponse>(StatusCodes.Status200OK)]

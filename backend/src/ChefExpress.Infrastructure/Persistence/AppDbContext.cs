@@ -16,6 +16,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<Skill> Skills => Set<Skill>();
     public DbSet<AvailableDate> AvailableDates => Set<AvailableDate>();
     public DbSet<Order> Orders => Set<Order>();
+    public DbSet<OrderReview> Reviews => Set<OrderReview>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {

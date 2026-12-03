@@ -321,6 +321,49 @@ public sealed class OrderServiceTests
         Assert.Equal(OrderErrors.PeriodTaken, result.Error);
     }
 
+    // ---- Task 16: delivered, completed and reviewed ----
+
+    private OrderService OnTheDay() => new(_orders, new FakeUsers([_client, _other, _chefUser]), new FakeProfiles(Chef),
+        _unitOfWork, Fees, new FixedClock(new DateTimeOffset(Day.ToDateTime(new TimeOnly(20, 0)), TimeSpan.Zero)));
+
+    [Fact]
+    public async Task Paid_order_is_delivered_completed_and_reviewed_once()
+    {
+        var id = await AcceptedOrder();
+        await _service.PayAsync(_client.Id, id);
+
+        var tooEarly = await _service.MarkDeliveredAsync(_chefUser.Id, id);
+        var service = OnTheDay();
+        var delivered = await service.MarkDeliveredAsync(_chefUser.Id, id);
+        var completed = await service.CompleteAsync(_client.Id, id);
+        var reviewed = await service.ReviewAsync(_client.Id, id, new ReviewRequest(5, "  Comida ótima!  "));
+        var twice = await service.ReviewAsync(_client.Id, id, new ReviewRequest(4, null));
+
+        Assert.Equal("Só dá pra marcar como realizado a partir do dia do pedido.", tooEarly.Error!.Message);
+        Assert.Equal(OrderStatus.Delivered, delivered.Value.Status);
+        Assert.Contains(OrderAction.Review, completed.Value.Actions);
+        Assert.Equal((5, "Comida ótima!"), (reviewed.Value.Review!.Rating, reviewed.Value.Review.Comment));
+        Assert.DoesNotContain(OrderAction.Review, reviewed.Value.Actions);
+        Assert.Equal("Esse pedido já foi avaliado.", twice.Error!.Message);
+    }
+
+    [Fact]
+    public async Task Review_rules()
+    {
+        var id = await AcceptedOrder();
+        await _service.PayAsync(_client.Id, id);
+
+        var beforeCompleting = await _service.ReviewAsync(_client.Id, id, new ReviewRequest(5, null));
+        var badRating = await _service.ReviewAsync(_client.Id, id, new ReviewRequest(6, null));
+        var byChef = await _service.ReviewAsync(_chefUser.Id, id, new ReviewRequest(5, null));
+        var chefCompletes = await OnTheDay().CompleteAsync(_chefUser.Id, id);
+
+        Assert.Equal("A avaliação libera depois que você confirma que o serviço foi realizado.", beforeCompleting.Error!.Message);
+        Assert.Contains("rating", badRating.Error!.Details!.Keys);
+        Assert.Equal(ErrorType.Forbidden, byChef.Error!.Type);
+        Assert.Equal(ErrorType.Forbidden, chefCompletes.Error!.Type);
+    }
+
     [Fact]
     public void Each_side_gets_its_own_fee_for_the_preview()
     {

@@ -17,6 +17,7 @@ internal sealed class OrderRepository(AppDbContext db) : IOrderRepository
             .Include(o => o.Client)
             .Include(o => o.Professional).ThenInclude(p => p.User)
             .Include(o => o.Proposals)
+            .Include(o => o.Review)
             .AsSplitQuery()
             .FirstOrDefaultAsync(o => o.Id == orderId, cancellationToken);
 

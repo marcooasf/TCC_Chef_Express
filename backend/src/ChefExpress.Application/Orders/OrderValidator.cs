@@ -9,6 +9,15 @@ namespace ChefExpress.Application.Orders;
 /// <summary>Checks the order forms with Portuguese messages; keys match the JSON field names. Same rules as the Domain.</summary>
 internal static class OrderValidator
 {
+    public static Dictionary<string, string[]> ValidateReview(ReviewRequest request)
+    {
+        var errors = new Dictionary<string, string[]>();
+        if (request.Rating is not (>= OrderReview.MinRating and <= OrderReview.MaxRating))
+            errors["rating"] = [$"Dê uma nota de {OrderReview.MinRating} a {OrderReview.MaxRating}."];
+        if (request.Comment is { } comment && comment.Trim().Length > OrderReview.CommentMaxLength)
+            errors["comment"] = [$"O comentário deve ter no máximo {OrderReview.CommentMaxLength} caracteres."];
+        return errors;
+    }
     /// <summary>Upper limit of a proposal's price, only to catch typing mistakes (fits the decimal(10,2) column).</summary>
     public const decimal ServicePriceMax = 1_000_000m;
 
