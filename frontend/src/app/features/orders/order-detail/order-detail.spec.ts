@@ -96,15 +96,13 @@ describe('Order detail', () => {
     expect(button('Enviar proposta')).toBeUndefined();
 
     button('Aceitar proposta')!.click();
-    http
-      .expectOne({ method: 'POST', url: '/api/orders/o1/proposal/accept' })
-      .flush(
-        order({
-          status: 'AwaitingPayment',
-          proposals: [{ ...proposalForClient, status: 'Accepted' }],
-          actions: ['SendMessage', 'Pay', 'Cancel'],
-        }),
-      );
+    http.expectOne({ method: 'POST', url: '/api/orders/o1/proposal/accept' }).flush(
+      order({
+        status: 'AwaitingPayment',
+        proposals: [{ ...proposalForClient, status: 'Accepted' }],
+        actions: ['SendMessage', 'Pay', 'Cancel'],
+      }),
+    );
     await fixture.whenStable();
 
     expect(element.textContent).toContain('Aguardando pagamento');
