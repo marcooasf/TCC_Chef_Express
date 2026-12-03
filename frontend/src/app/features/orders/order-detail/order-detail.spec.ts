@@ -14,7 +14,9 @@ const CHEF_USER_ID = 'chef-user-1';
 const proposalForClient: Proposal = {
   id: 'pr1',
   hours: 4,
+  hourlyRate: 80,
   ingredients: 'Carnes e utensílios',
+  ingredientsCost: 80,
   servicePrice: 400,
   clientFee: 20,
   clientTotal: 420,
@@ -39,7 +41,13 @@ function order(overrides: Partial<Order>): Order {
     closeReason: null,
     viewerRole: 'Client',
     client: { id: CLIENT_ID, name: 'Carla Mendes' },
-    professional: { id: 'p1', userId: CHEF_USER_ID, name: 'Ana Souza', photoUrl: null },
+    professional: {
+      id: 'p1',
+      userId: CHEF_USER_ID,
+      name: 'Ana Souza',
+      photoUrl: null,
+      hourlyRate: 25,
+    },
     proposals: [],
     actions: ['SendMessage', 'Cancel'],
     paidAt: null,
@@ -193,14 +201,27 @@ describe('Order detail', () => {
       { side: 'Professional', percent: 0.05, minimum: 5 },
     );
 
-    component['proposalForm'].setValue({ hours: 4, ingredients: '  Carnes  ', servicePrice: 120 });
+    // The hourly rate starts from the profile (R$ 25); "Leva tudo" adds the ingredients cost.
+    expect(component['proposalForm'].controls.hourlyRate.value).toBe(25);
+    component['proposalForm'].patchValue({
+      hours: 4,
+      ingredients: '  Carnes  ',
+      ingredientsCost: 20,
+    });
     await fixture.whenStable();
+    expect(element.textContent).toContain('4 h × R$');
+    expect(element.textContent).toContain('120,00'); // 4 × 25 + 20
     expect(element.textContent).toContain('você recebe R$');
     expect(element.textContent).toContain('114,00');
 
     button('Enviar proposta')!.click();
     const request = http.expectOne({ method: 'POST', url: '/api/orders/o1/proposals' });
-    expect(request.request.body).toEqual({ hours: 4, ingredients: 'Carnes', servicePrice: 120 });
+    expect(request.request.body).toEqual({
+      hours: 4,
+      ingredients: 'Carnes',
+      hourlyRate: 25,
+      ingredientsCost: 20,
+    });
   });
 
   it('sends messages and keeps a closed order read only', async () => {

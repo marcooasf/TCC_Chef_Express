@@ -73,16 +73,31 @@ internal static class OrderValidator
         else if (ingredients.Length > OrderProposal.IngredientsMaxLength)
             errors["ingredients"] = [$"O texto deve ter no máximo {OrderProposal.IngredientsMaxLength} caracteres."];
 
+        // Price = hours × hourly rate + ingredients cost (OrderProposal.PriceFor).
+        if (request.HourlyRate is not { } rate)
+            errors["hourlyRate"] = ["Informe o valor da hora."];
+        else if (rate <= 0 || rate > ProfessionalProfile.BasePriceMax)
+            errors["hourlyRate"] = [$"O valor da hora deve ser maior que zero e no máximo {Money(ProfessionalProfile.BasePriceMax)}."];
+        else if (decimal.Round(rate, 2) != rate)
+            errors["hourlyRate"] = ["Use no máximo duas casas decimais (centavos)."];
+
+        var ingredientsCost = request.IngredientsCost ?? 0;
+        if (ingredientsCost < 0 || ingredientsCost > OrderProposal.IngredientsCostMax)
+            errors["ingredientsCost"] =
+                [$"O custo dos ingredientes deve ser de R$ 0 a {Money(OrderProposal.IngredientsCostMax)}."];
+        else if (decimal.Round(ingredientsCost, 2) != ingredientsCost)
+            errors["ingredientsCost"] = ["Use no máximo duas casas decimais (centavos)."];
+
         // Decision of the group: the price must be above the professional's minimum fee, so they always receive something.
-        if (request.ServicePrice is not { } price)
-            errors["servicePrice"] = ["Informe o valor do serviço."];
-        else if (price <= fees.ProfessionalMinimum)
-            errors["servicePrice"] =
-                [$"O valor do serviço deve ser maior que a taxa mínima do profissional ({Money(fees.ProfessionalMinimum)})."];
-        else if (price > ServicePriceMax)
-            errors["servicePrice"] = [$"O valor do serviço deve ser no máximo {Money(ServicePriceMax)}."];
-        else if (decimal.Round(price, 2) != price)
-            errors["servicePrice"] = ["Use no máximo duas casas decimais (centavos)."];
+        if (errors.Count == 0)
+        {
+            var price = OrderProposal.PriceFor(request.Hours!.Value, request.HourlyRate!.Value, ingredientsCost);
+            if (price <= fees.ProfessionalMinimum)
+                errors["hourlyRate"] =
+                    [$"O valor do serviço deve ser maior que a taxa mínima do profissional ({Money(fees.ProfessionalMinimum)})."];
+            else if (price > ServicePriceMax)
+                errors["hourlyRate"] = [$"O valor do serviço deve ser no máximo {Money(ServicePriceMax)}."];
+        }
 
         return errors;
     }

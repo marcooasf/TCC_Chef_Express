@@ -25,7 +25,7 @@ public sealed class OrderTests
             guests, "  Jantar de aniversário  ", Today);
 
     private static void Propose(Order order, decimal price = 150m) =>
-        order.SendProposal(4m, "Carnes, acompanhamentos e utensílios.", price, Fees, Today);
+        order.SendProposal(4m, price / 4m, "Carnes, acompanhamentos e utensílios.", 0m, Fees, Today);
 
     [Fact]
     public void Create_starts_awaiting_proposal()
@@ -244,12 +244,27 @@ public sealed class OrderTests
     [InlineData(4.3, 150)]
     [InlineData(25, 150)]
     [InlineData(4, 0)]
-    public void Proposal_values_are_checked(decimal hours, decimal price)
+    public void Proposal_values_are_checked(decimal hours, decimal hourlyRate)
     {
         var order = NewOrder();
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => order.SendProposal(hours, "Ingredientes", price, Fees, Today));
-        Assert.Throws<ArgumentException>(() => order.SendProposal(4m, "  ", 150m, Fees, Today));
+        Assert.Throws<ArgumentOutOfRangeException>(() => order.SendProposal(hours, hourlyRate, "Ingredientes", 0m, Fees, Today));
+        Assert.Throws<ArgumentOutOfRangeException>(() => order.SendProposal(4m, 150m, "Ingredientes", -1m, Fees, Today));
+        Assert.Throws<ArgumentException>(() => order.SendProposal(4m, 150m, "  ", 0m, Fees, Today));
         Assert.Equal(OrderStatus.AwaitingProposal, order.Status);
+    }
+
+    [Fact]
+    public void Proposal_price_is_worked_out_and_cook_only_has_no_ingredients_cost()
+    {
+        var order = NewOrder();
+        var cookOnly = Order.Create(_client, Chef, Day, DayPeriods.Afternoon, ServiceType.Event, ServiceMode.CookOnly,
+            10, "Festa", Today);
+
+        var proposal = order.SendProposal(4.5m, 180m, "Carnes", 120m, Fees, Today);
+
+        Assert.Equal(930m, proposal.ServicePrice);   // 4,5 h × 180 + 120
+        Assert.Equal(930m, OrderProposal.PriceFor(4.5m, 180m, 120m));
+        Assert.Throws<ArgumentException>(() => cookOnly.SendProposal(4m, 150m, "Só cozinha", 50m, Fees, Today));
     }
 }

@@ -166,7 +166,7 @@ Por que assim:
 
 ---
 
-## Banco de dados (migrations `InitialCreate`, `AddProfileLocation`, `AddUserAuthentication`, `UseClientGeneratedIds`, `AddOrders`, `BookByPeriod`, `AddOrderPayment` e `AddOrderReviews`)
+## Banco de dados (migrations `InitialCreate`, `AddProfileLocation`, `AddUserAuthentication`, `UseClientGeneratedIds`, `AddOrders`, `BookByPeriod`, `AddOrderPayment`, `AddOrderReviews` e `ProposalByHour`)
 
 | Tabela                  | Conteúdo                                                                 |
 |-------------------------|--------------------------------------------------------------------------|
@@ -332,6 +332,11 @@ Rotas em `api/orders`, para usuário logado. O usuário vem do token; **pedido d
 - **Taxa:** `ServiceFee` no `appsettings.json` (`ClientPercent`, `ClientMinimum`, `ProfessionalPercent`,
   `ProfessionalMinimum`; percentual como fração, 0,05 = 5%). A regra fica em `ServiceFeeRule` (Domain); número inválido
   impede a API de subir. O valor do serviço tem que ser maior que a taxa mínima do profissional.
+- **Proposta por hora:** `POST /api/orders/{id}/proposals` com `{ hours, ingredients, hourlyRate, ingredientsCost? }`.
+  O valor do serviço é calculado: **horas × valor da hora + custo dos ingredientes**, e as taxas incidem sobre ele.
+  O valor da hora começa no do perfil (`professional.hourlyRate` no pedido) e o chef pode ajustar; o custo dos
+  ingredientes só vale em "Leva tudo" (`FullService`), em "Só cozinha" tem que ser zero. A proposta guarda o valor da
+  hora e o custo usados (migration `ProposalByHour`; propostas antigas ficaram com `valor / horas` e custo zero).
 - **Pagamento simulado (tarefa 15):** `POST /api/orders/{id}/pay` (só o cliente do pedido, com a proposta aceita).
   Nada é cobrado de verdade. Numa só gravação: o pedido vira `Confirmed` (com `paidAt`), o período do pedido fica
   reservado na agenda do chef (só aquele período, o resto do dia continua livre) e os outros pedidos abertos pro mesmo

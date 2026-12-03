@@ -17,6 +17,8 @@ internal sealed class OrderProposalConfiguration : IEntityTypeConfiguration<Orde
 
         // Money: decimal(10,2), like the profile's BasePrice.
         builder.Property(p => p.ServicePrice).HasPrecision(10, 2);
+        builder.Property(p => p.HourlyRate).HasPrecision(10, 2);
+        builder.Property(p => p.IngredientsCost).HasPrecision(10, 2);
         builder.Property(p => p.ClientFee).HasPrecision(10, 2);
         builder.Property(p => p.ProfessionalFee).HasPrecision(10, 2);
         builder.Property(p => p.ClientFeeMinimum).HasPrecision(10, 2);

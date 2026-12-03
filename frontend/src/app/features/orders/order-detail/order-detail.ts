@@ -121,19 +121,41 @@ export class OrderDetail {
       '',
       [Validators.required, Validators.pattern(NOT_BLANK), Validators.maxLength(TEXT_MAX)],
     ],
-    servicePrice: [null as number | null, Validators.required],
+    hourlyRate: [null as number | null, Validators.required],
+    ingredientsCost: [null as number | null],
   });
-  private readonly price = toSignal(this.proposalForm.controls.servicePrice.valueChanges, {
-    initialValue: null,
+  private readonly proposalValue = toSignal(this.proposalForm.valueChanges, {
+    initialValue: this.proposalForm.getRawValue(),
   });
 
-  /** Live preview while the professional types the price: the fee and what they receive. */
+  /** "Leva tudo": the professional buys the ingredients, so their cost goes into the price. */
+  protected readonly bringsIngredients = computed(
+    () => this.order()?.serviceMode === 'FullService',
+  );
+
+  /**
+   * Live preview while the professional types: hours × hourly rate (+ ingredients) = price, the fee and what they
+   * receive. Same math as the API (OrderProposal.PriceFor).
+   */
   protected readonly preview = computed(() => {
-    const price = this.price();
+    const { hours, hourlyRate, ingredientsCost } = this.proposalValue();
     const fee = this.fee();
-    if (!price || !fee) return null;
+    if (!hours || !hourlyRate || !fee) return null;
+    const labor = Math.round(hours * hourlyRate * 100) / 100;
+    const ingredients = this.bringsIngredients() ? (ingredientsCost ?? 0) : 0;
+    const price = Math.round((labor + ingredients) * 100) / 100;
     const value = feeFor(price, fee);
-    return { fee: value, net: price - value, tooLow: price <= fee.minimum, minimum: fee.minimum };
+    return {
+      hours,
+      hourlyRate,
+      labor,
+      ingredients,
+      price,
+      fee: value,
+      net: price - value,
+      tooLow: price <= fee.minimum,
+      minimum: fee.minimum,
+    };
   });
 
   protected readonly messageText = new FormControl('', {
@@ -173,7 +195,7 @@ export class OrderDetail {
       pattern: 'Conte o que está incluído (ingredientes e utensílios).',
       maxlength: `O texto deve ter no máximo ${TEXT_MAX} caracteres.`,
     },
-    servicePrice: { required: 'Informe o valor do serviço.' },
+    hourlyRate: { required: 'Informe o valor da hora.' },
   };
   protected readonly textMax = TEXT_MAX;
   protected readonly typeLabel = serviceTypeLabel;
@@ -184,6 +206,13 @@ export class OrderDetail {
     effect(() => {
       const id = this.id();
       untracked(() => this.load(id));
+    });
+
+    // The proposal form starts from the profile's hourly rate (the professional can adjust it).
+    effect(() => {
+      const rate = this.order()?.professional.hourlyRate;
+      const control = this.proposalForm.controls.hourlyRate;
+      if (rate && control.value == null) untracked(() => control.setValue(rate));
     });
 
     // Polling: no WebSocket in the MVP. Skipped while the tab is hidden; refreshed when it shows again.
@@ -245,8 +274,13 @@ export class OrderDetail {
       return;
     }
     const value = this.proposalForm.getRawValue();
+    const request = {
+      ...value,
+      ingredients: value.ingredients.trim(),
+      ingredientsCost: this.bringsIngredients() ? (value.ingredientsCost ?? 0) : null,
+    };
     this.run(
-      this.api.sendProposal(this.id(), { ...value, ingredients: value.ingredients.trim() }),
+      this.api.sendProposal(this.id(), request),
       () => this.proposalForm.reset(),
       (apiError) => applyServerErrors(this.proposalForm, apiError),
     );

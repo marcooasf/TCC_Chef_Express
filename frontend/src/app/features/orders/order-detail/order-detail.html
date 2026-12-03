@@ -117,8 +117,16 @@
             <dl class="proposal">
               <div>
                 <dt>Horas de trabalho</dt>
-                <dd class="numeric">{{ p.hours | number: '1.0-1' }} h</dd>
+                <dd class="numeric">
+                  {{ p.hours | number: '1.0-1' }} h × {{ p.hourlyRate | currency: 'BRL' }}
+                </dd>
               </div>
+              @if (p.ingredientsCost > 0) {
+                <div>
+                  <dt>Ingredientes</dt>
+                  <dd class="numeric">{{ p.ingredientsCost | currency: 'BRL' }}</dd>
+                </div>
+              }
               <div class="wide">
                 <dt>O que está incluído</dt>
                 <dd>{{ p.ingredients }}</dd>
@@ -234,13 +242,39 @@
                 }}</mat-error>
               </mat-form-field>
               <mat-form-field appearance="outline">
-                <mat-label>Valor do serviço</mat-label>
+                <mat-label>Valor da hora</mat-label>
                 <span matTextPrefix>R$&nbsp;</span>
-                <input matInput appMoneyInput formControlName="servicePrice" placeholder="0,00" />
+                <input matInput appMoneyInput formControlName="hourlyRate" placeholder="0,00" />
+                <mat-hint>O do seu perfil; ajuste se precisar.</mat-hint>
                 <mat-error>{{
-                  message(proposalForm.controls.servicePrice, proposalMessages.servicePrice)
+                  message(proposalForm.controls.hourlyRate, proposalMessages.hourlyRate)
                 }}</mat-error>
               </mat-form-field>
+              @if (bringsIngredients()) {
+                <mat-form-field appearance="outline">
+                  <mat-label>Custo dos ingredientes</mat-label>
+                  <span matTextPrefix>R$&nbsp;</span>
+                  <input
+                    matInput
+                    appMoneyInput
+                    formControlName="ingredientsCost"
+                    placeholder="0,00"
+                  />
+                  <mat-hint>"Leva tudo": você compra os ingredientes.</mat-hint>
+                  <mat-error>{{
+                    proposalForm.controls.ingredientsCost.getError('server')
+                  }}</mat-error>
+                </mat-form-field>
+              }
+              @if (preview(); as pv) {
+                <p class="preview breakdown" aria-live="polite">
+                  {{ pv.hours | number: '1.0-1' }} h × {{ pv.hourlyRate | currency: 'BRL' }}
+                  @if (pv.ingredients > 0) {
+                    + {{ pv.ingredients | currency: 'BRL' }} de ingredientes
+                  }
+                  = <strong>{{ pv.price | currency: 'BRL' }}</strong>
+                </p>
+              }
               @if (preview(); as pv) {
                 @if (pv.tooLow) {
                   <p class="field-error" role="alert">

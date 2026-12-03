@@ -65,7 +65,7 @@ public sealed class PersistenceConventionsTests
         db.Attach(order); // as if loaded from the database
 
         var message = order.AddMessage(order.ClientId, "Olá!");
-        var proposal = order.SendProposal(4m, "Ingredientes", 150m, new ProposalFees(10m, 7.5m, 0.05m, 10m, 0.05m, 5m),
+        var proposal = order.SendProposal(4m, 37.5m, "Ingredientes", 0m, new ProposalFees(10m, 7.5m, 0.05m, 10m, 0.05m, 5m),
             new DateOnly(2026, 12, 3));
         db.ChangeTracker.DetectChanges();
 

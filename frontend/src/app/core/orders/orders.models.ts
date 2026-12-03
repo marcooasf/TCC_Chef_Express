@@ -53,10 +53,13 @@ export interface CreateOrderRequest {
   description: string;
 }
 
+/** The price is worked out by the API: hours × hourly rate + ingredients cost. */
 export interface SendProposalRequest {
   hours: number | null;
   ingredients: string;
-  servicePrice: number | null;
+  hourlyRate: number | null;
+  /** Only with "Leva tudo" (FullService); null or 0 otherwise. */
+  ingredientsCost: number | null;
 }
 
 /**
@@ -66,7 +69,10 @@ export interface SendProposalRequest {
 export interface Proposal {
   id: string;
   hours: number;
+  hourlyRate: number;
   ingredients: string;
+  ingredientsCost: number;
+  /** hours × hourlyRate + ingredientsCost */
   servicePrice: number;
   clientFee: number | null;
   clientTotal: number | null;
@@ -94,7 +100,14 @@ export interface Order {
   viewerRole: UserRole;
   client: { id: string; name: string };
   /** id = profile id; userId = the professional's user (author of their messages). */
-  professional: { id: string; userId: string; name: string; photoUrl: string | null };
+  /** hourlyRate: the profile's current rate (the proposal form starts from it). */
+  professional: {
+    id: string;
+    userId: string;
+    name: string;
+    photoUrl: string | null;
+    hourlyRate: number;
+  };
   /** Oldest first: the last one is the current (or accepted) proposal. */
   proposals: Proposal[];
   actions: OrderAction[];

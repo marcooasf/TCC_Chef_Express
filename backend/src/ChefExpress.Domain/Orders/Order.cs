@@ -129,10 +129,17 @@ public sealed class Order : Entity
     public bool IsParticipant(Guid userId) => userId == ClientId || userId == Professional.UserId;
 
     /// <summary>Task 13: the professional sends a proposal.</summary>
-    public OrderProposal SendProposal(decimal hours, string ingredients, decimal servicePrice, ProposalFees fees, DateOnly today)
+    /// <remarks>
+    /// The price is hours × hourly rate + ingredients cost (<see cref="OrderProposal.PriceFor"/>); the fees must have been
+    /// worked out on that price. With <see cref="ServiceMode.CookOnly"/> the client buys the ingredients, so their cost is 0.
+    /// </remarks>
+    public OrderProposal SendProposal(
+        decimal hours, decimal hourlyRate, string ingredients, decimal ingredientsCost, ProposalFees fees, DateOnly today)
     {
         EnsureCan(CanSendProposal(today), "send a proposal");
-        var proposal = new OrderProposal(Id, hours, ingredients, servicePrice, fees);
+        if (ServiceMode == ServiceMode.CookOnly && ingredientsCost != 0)
+            throw new ArgumentException("With CookOnly the client provides the ingredients.", nameof(ingredientsCost));
+        var proposal = new OrderProposal(Id, hours, hourlyRate, ingredients, ingredientsCost, fees);
         Proposals.Add(proposal);
         SetStatus(OrderStatus.ProposalSent);
         return proposal;

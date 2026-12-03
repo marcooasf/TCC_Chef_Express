@@ -43,7 +43,7 @@ public sealed class OrderServiceTests
         (await _service.CreateAsync((client ?? _client).Id, Request())).Value.Id;
 
     private Task<Result<OrderResponse>> Propose(Guid orderId, decimal price = 400m) =>
-        _service.SendProposalAsync(_chefUser.Id, orderId, new SendProposalRequest(4m, "Carnes e utensílios", price));
+        _service.SendProposalAsync(_chefUser.Id, orderId, new SendProposalRequest(4m, "Carnes e utensílios", price / 4m, null));
 
     [Fact]
     public async Task Client_places_an_order_and_both_see_it()
@@ -157,11 +157,40 @@ public sealed class OrderServiceTests
         var id = await PlaceOrder();
 
         var low = await Propose(id, 5m);
-        var bad = await _service.SendProposalAsync(_chefUser.Id, id, new SendProposalRequest(4.3m, " ", null));
+        var bad = await _service.SendProposalAsync(_chefUser.Id, id, new SendProposalRequest(4.3m, " ", null, null));
 
         Assert.Equal(["O valor do serviço deve ser maior que a taxa mínima do profissional (R$ 5,00)."],
-            low.Error!.Details!["servicePrice"]);
-        Assert.Equal(["hours", "ingredients", "servicePrice"], bad.Error!.Details!.Keys.Order());
+            low.Error!.Details!["hourlyRate"]);
+        Assert.Equal(["hourlyRate", "hours", "ingredients"], bad.Error!.Details!.Keys.Order());
+    }
+
+    [Fact]
+    public async Task Proposal_price_is_hours_times_the_hourly_rate_plus_ingredients()
+    {
+        var id = await PlaceOrder();   // "Leva tudo" (FullService): the chef buys the ingredients
+
+        var order = (await _service.GetAsync(_chefUser.Id, id)).Value;
+        var sent = (await _service.SendProposalAsync(_chefUser.Id, id,
+            new SendProposalRequest(4m, "Carnes e saladas", 180m, 120m))).Value;
+        var proposal = sent.Proposals.Single();
+
+        Assert.Equal(150m, order.Professional.HourlyRate);   // the form starts from the profile's rate
+        Assert.Equal((180m, 120m, 840m), (proposal.HourlyRate, proposal.IngredientsCost, proposal.ServicePrice));
+        Assert.Equal((42m, 798m), (proposal.ProfessionalFee!.Value, proposal.ProfessionalNet!.Value));   // 5% of 840
+    }
+
+    [Fact]
+    public async Task Cook_only_orders_have_no_ingredients_cost()
+    {
+        var created = await _service.CreateAsync(_client.Id, Request() with { ServiceMode = ServiceMode.CookOnly });
+
+        var withCost = await _service.SendProposalAsync(_chefUser.Id, created.Value.Id,
+            new SendProposalRequest(4m, "Só a mão de obra", 150m, 50m));
+        var withoutCost = await _service.SendProposalAsync(_chefUser.Id, created.Value.Id,
+            new SendProposalRequest(4m, "Só a mão de obra", 150m, null));
+
+        Assert.Contains("ingredientsCost", withCost.Error!.Details!.Keys);
+        Assert.Equal(600m, withoutCost.Value.Proposals.Single().ServicePrice);
     }
 
     [Fact]
@@ -169,7 +198,7 @@ public sealed class OrderServiceTests
     {
         var id = await PlaceOrder();
 
-        var clientProposes = await _service.SendProposalAsync(_client.Id, id, new SendProposalRequest(4m, "Carnes", 400m));
+        var clientProposes = await _service.SendProposalAsync(_client.Id, id, new SendProposalRequest(4m, "Carnes", 100m, null));
         await Propose(id);
         var chefAccepts = await _service.AcceptProposalAsync(_chefUser.Id, id);
 

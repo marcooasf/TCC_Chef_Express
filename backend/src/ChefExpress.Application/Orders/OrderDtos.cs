@@ -15,7 +15,11 @@ public sealed record CreateOrderRequest(
     string? Description);
 
 /// <summary>Body of <c>POST /api/orders/{id}/proposals</c>.</summary>
-public sealed record SendProposalRequest(decimal? Hours, string? Ingredients, decimal? ServicePrice);
+/// <summary>
+/// Body of <c>POST /api/orders/{id}/proposals</c>. The service price is worked out: hours × hourly rate + ingredients
+/// cost. The ingredients cost is optional (0) and only allowed when the professional brings them ("Leva tudo").
+/// </summary>
+public sealed record SendProposalRequest(decimal? Hours, string? Ingredients, decimal? HourlyRate, decimal? IngredientsCost);
 
 /// <summary>Body of <c>POST /api/orders/{id}/messages</c>.</summary>
 public sealed record SendMessageRequest(string? Text);
@@ -53,7 +57,8 @@ public enum OrderAction
 public sealed record OrderClientResponse(Guid Id, string Name);
 
 /// <param name="Id">Profile id (the one of the public profile).</param>
-public sealed record OrderProfessionalResponse(Guid Id, Guid UserId, string Name, string? PhotoUrl);
+/// <param name="HourlyRate">The profile's current hourly rate (the proposal form starts from it).</param>
+public sealed record OrderProfessionalResponse(Guid Id, Guid UserId, string Name, string? PhotoUrl, decimal HourlyRate);
 
 /// <summary>
 /// A proposal as the viewer sees it: each side sees only their own fee (the client: fee and total;
@@ -62,7 +67,9 @@ public sealed record OrderProfessionalResponse(Guid Id, Guid UserId, string Name
 public sealed record ProposalResponse(
     Guid Id,
     decimal Hours,
+    decimal HourlyRate,
     string Ingredients,
+    decimal IngredientsCost,
     decimal ServicePrice,
     decimal? ClientFee,
     decimal? ClientTotal,
@@ -73,7 +80,7 @@ public sealed record ProposalResponse(
     DateTime? RespondedAt)
 {
     public static ProposalResponse From(OrderProposal p, bool forClient) => new(
-        p.Id, p.Hours, p.Ingredients, p.ServicePrice,
+        p.Id, p.Hours, p.HourlyRate, p.Ingredients, p.IngredientsCost, p.ServicePrice,
         forClient ? p.ClientFee : null,
         forClient ? p.ClientTotal : null,
         forClient ? null : p.ProfessionalFee,
@@ -114,7 +121,8 @@ public sealed record OrderResponse(
             forClient ? UserRole.Client : UserRole.Professional,
             new OrderClientResponse(order.ClientId, order.Client.Name),
             new OrderProfessionalResponse(order.ProfessionalProfileId, order.Professional.UserId,
-                order.Professional.User.Name, order.Professional.PhotoUrl),
+                order.Professional.User.Name, order.Professional.PhotoUrl,
+                order.Professional.BasePrice),
             [.. order.Proposals.OrderBy(p => p.SentAt).Select(p => ProposalResponse.From(p, forClient))],
             ActionsFor(order, forClient, today),
             order.PaidAt, order.Review is { } review ? ReviewResponse.From(review) : null,

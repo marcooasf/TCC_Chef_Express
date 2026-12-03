@@ -101,15 +101,22 @@ internal sealed class OrderService(
         return await ChangeAsync(userId, orderId, asClient: false, "enviar proposta", order =>
         {
             if (order.CanSendProposal(today))
-                return null;
+                return order.ServiceMode == ServiceMode.CookOnly && (request.IngredientsCost ?? 0) != 0
+                    ? Error.Validation(new Dictionary<string, string[]>
+                    {
+                        ["ingredientsCost"] = ["Em \"Só cozinha\" o cliente compra os ingredientes: deixe o custo em zero."],
+                    })
+                    : null;
             return order.Status == OrderStatus.ProposalSent
                 ? OrderErrors.InvalidStatus("Já existe uma proposta esperando a resposta do cliente.")
                 : OrderErrors.InvalidStatus("Esse pedido não está esperando proposta.");
         }, order =>
         {
-            // The fees and the rule used are worked out now and kept in the proposal (README, "Taxa de serviço").
-            var price = request.ServicePrice!.Value;
-            order.SendProposal(request.Hours!.Value, request.Ingredients!, price, feeRule.Calculate(price), today);
+            // Price = hours × hourly rate + ingredients. The fees and the rule used are worked out now and kept in the
+            // proposal (README, "Taxa de serviço").
+            var (hours, rate, ingredientsCost) = (request.Hours!.Value, request.HourlyRate!.Value, request.IngredientsCost ?? 0);
+            var price = OrderProposal.PriceFor(hours, rate, ingredientsCost);
+            order.SendProposal(hours, rate, request.Ingredients!, ingredientsCost, feeRule.Calculate(price), today);
         }, today, cancellationToken);
     }
 

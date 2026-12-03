@@ -157,7 +157,8 @@ Content-Type: application/json
 
 ### Pedidos: a proposta é enviada pelo profissional do pedido (faça login com ele antes; conta e senha no README)
 # POST {{api}}/api/orders/{{newOrder.response.body.id}}/proposals
-# { "hours": 4, "ingredients": "Carnes, saladas e utensílios", "servicePrice": 400 }
+# { "hours": 4, "ingredients": "Carnes, saladas e utensílios", "hourlyRate": 80, "ingredientsCost": 80 }
+# Valor do serviço = horas × valor da hora + ingredientes (aqui, 4 × 80 + 80 = R$ 400).
 
 ### Pedidos: a cliente aceita a proposta em aberto (fica aguardando pagamento, tarefa 15)
 POST {{api}}/api/orders/{{newOrder.response.body.id}}/proposal/accept
