@@ -163,6 +163,10 @@ Content-Type: application/json
 POST {{api}}/api/orders/{{newOrder.response.body.id}}/proposal/accept
 Authorization: Bearer {{loginClient.response.body.accessToken}}
 
+### Pedidos: a cliente paga a proposta aceita (pagamento simulado, tarefa 15). Reserva o período do pedido.
+POST {{api}}/api/orders/{{newOrder.response.body.id}}/pay
+Authorization: Bearer {{loginClient.response.body.accessToken}}
+
 ### Pedidos: a cliente cancela antes de pagar (motivo opcional)
 POST {{api}}/api/orders/{{newOrder.response.body.id}}/cancel
 Authorization: Bearer {{loginClient.response.body.accessToken}}

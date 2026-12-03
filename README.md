@@ -166,7 +166,7 @@ Por que assim:
 
 ---
 
-## Banco de dados (migrations `InitialCreate`, `AddProfileLocation`, `AddUserAuthentication`, `UseClientGeneratedIds`, `AddOrders` e `BookByPeriod`)
+## Banco de dados (migrations `InitialCreate`, `AddProfileLocation`, `AddUserAuthentication`, `UseClientGeneratedIds`, `AddOrders`, `BookByPeriod` e `AddOrderPayment`)
 
 | Tabela                  | Conteúdo                                                                 |
 |-------------------------|--------------------------------------------------------------------------|
@@ -326,17 +326,24 @@ Rotas em `api/orders`, para usuário logado. O usuário vem do token; **pedido d
   modalidades: `CookOnly` (só cozinha) ou `FullService` (leva ingredientes e utensílios).
 - O pedido aberto traz **`actions`**: o que quem está logado pode fazer agora (`SendMessage`, `SendProposal`, `Decline`,
   `AcceptProposal`, `RejectProposal`, `Cancel`, `Pay`, `MarkDelivered`, `Complete`). A tela só mostra esses botões.
-  `Pay` (tarefa 15) e `MarkDelivered`/`Complete` (tarefa 16) já aparecem quando o pedido permite.
+  `MarkDelivered`/`Complete` (tarefa 16) já aparecem quando o pedido permite.
 - **Cada lado vê só a própria taxa:** o cliente recebe `clientFee` e `clientTotal`; o profissional, `professionalFee` e
   `professionalNet`. Os números do outro lado vêm `null`.
 - **Taxa:** `ServiceFee` no `appsettings.json` (`ClientPercent`, `ClientMinimum`, `ProfessionalPercent`,
   `ProfessionalMinimum`; percentual como fração, 0,05 = 5%). A regra fica em `ServiceFeeRule` (Domain); número inválido
   impede a API de subir. O valor do serviço tem que ser maior que a taxa mínima do profissional.
+- **Pagamento simulado (tarefa 15):** `POST /api/orders/{id}/pay` (só o cliente do pedido, com a proposta aceita).
+  Nada é cobrado de verdade. Numa só gravação: o pedido vira `Confirmed` (com `paidAt`), o período do pedido fica
+  reservado na agenda do chef (só aquele período, o resto do dia continua livre) e os outros pedidos abertos pro mesmo
+  chef, dia e período são cancelados com o motivo "Outro cliente reservou esse período.".
+  Dois clientes pagando o mesmo período ao mesmo tempo: o `BookedPeriods` do dia é token de concorrência, então só o
+  primeiro grava; o segundo recebe `409 Order.PeriodTaken` e nada é cobrado.
 - Erros (campo `code`): `Validation` (400 por campo), `Order.NotFound` (404), `Order.ClientsOnly`, `Order.ClientOnly`,
-  `Order.ProfessionalOnly` (403), `Order.PeriodNotFree`, `Order.Duplicate`, `Order.Expired`, `Order.Closed`,
-  `Order.InvalidStatus` (409).
+  `Order.ProfessionalOnly` (403), `Order.PeriodNotFree`, `Order.PeriodTaken`, `Order.Duplicate`, `Order.Expired`,
+  `Order.Closed`, `Order.InvalidStatus` (409).
 - Telas: `/pedidos/novo` (a partir do perfil público), `/pedidos` (abas Em andamento e Encerrados) e `/pedidos/:id`
-  (dados, conversa que atualiza a cada 15 s, proposta e botões). Passo a passo em `docs/tarefa-13-14`.
+  (dados, conversa que atualiza a cada 15 s, proposta e botões; o cliente paga ali, com uma confirmação antes).
+  Passo a passo em `docs/tarefa-13-14`.
 
 Exemplos prontos em `backend/src/ChefExpress.Api/ChefExpress.Api.http`.
 

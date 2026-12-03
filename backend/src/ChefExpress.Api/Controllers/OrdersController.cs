@@ -11,7 +11,7 @@ namespace ChefExpress.Api.Controllers;
 
 /// <summary>
 /// Orders, conversation and proposals (task 13). The user always comes from the token; an order of someone else
-/// answers 404. Paying is task 15 (the order's "actions" already says when the client can pay).
+/// answers 404. Paying (simulated) is task 15.
 /// </summary>
 [ApiController]
 [Route("api/orders")]
@@ -94,6 +94,19 @@ public sealed class OrdersController(IOrderService orders) : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public Task<IActionResult> RejectProposal(Guid id, CancellationToken cancellationToken) =>
         Run(userId => orders.RejectProposalAsync(userId, id, cancellationToken));
+
+    /// <summary>
+    /// Pagamento simulado da proposta aceita (tarefa 15): reserva o período do pedido na agenda do profissional e cancela
+    /// os outros pedidos abertos para o mesmo profissional, dia e período. Nenhum valor é cobrado de verdade.
+    /// </summary>
+    [HttpPost("{id:guid}/pay")]
+    [Authorize(Roles = nameof(UserRole.Client))]
+    [ProducesResponseType<OrderResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public Task<IActionResult> Pay(Guid id, CancellationToken cancellationToken) =>
+        Run(userId => orders.PayAsync(userId, id, cancellationToken));
 
     /// <summary>O profissional recusa o pedido (motivo opcional).</summary>
     [HttpPost("{id:guid}/decline")]

@@ -10,6 +10,10 @@ public static class OrderErrors
     public static readonly Error PeriodNotFree = new(
         "Order.PeriodNotFree", "Esse período não está mais livre. Escolha outro.", ErrorType.Conflict);
 
+    /// <summary>Task 15: another client paid for this period between the screen loading and the payment.</summary>
+    public static readonly Error PeriodTaken = new(
+        "Order.PeriodTaken", "Outro cliente acabou de reservar esse período. Nada foi cobrado.", ErrorType.Conflict);
+
     public static readonly Error Duplicate = new(
         "Order.Duplicate", "Você já tem um pedido aberto com esse profissional pra esse dia e período.", ErrorType.Conflict);
 

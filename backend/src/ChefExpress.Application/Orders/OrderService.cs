@@ -7,7 +7,7 @@ using ChefExpress.Domain.Users;
 namespace ChefExpress.Application.Orders;
 
 /// <summary>
-/// Task 13. The status rules live in <see cref="Order"/>; this service checks them first (the Can... members)
+/// Tasks 13 and 15. The status rules live in <see cref="Order"/>; this service checks them first (the Can... members)
 /// to answer with a Portuguese error instead of letting the Domain throw.
 /// </summary>
 internal sealed class OrderService(
@@ -127,6 +127,49 @@ internal sealed class OrderService(
         return ChangeAsync(userId, orderId, asClient: true, "recusar a proposta",
             order => order.CanAnswerProposal(today) ? null : NoOpenProposal,
             order => order.RejectProposal(), today, cancellationToken);
+    }
+
+    /// <summary>Reason given to the orders cancelled because someone else paid for the same period.</summary>
+    public const string CompetitorPaidReason = "Outro cliente reservou esse período.";
+
+    public async Task<Result<OrderResponse>> PayAsync(Guid userId, Guid orderId, CancellationToken cancellationToken = default)
+    {
+        var today = clock.Today();
+        var order = await FindAsync(userId, orderId, cancellationToken);
+        if (order is null)
+            return OrderErrors.NotFound;
+        if (order.ClientId != userId)
+            return OrderErrors.ClientOnly("pagar o pedido");
+        if (order.IsClosed)
+            return OrderErrors.Closed;
+        if (order.IsExpired(today))
+            return OrderErrors.Expired;
+        if (!order.CanPay(today))
+            return order.Status is OrderStatus.Confirmed or OrderStatus.Delivered
+                ? OrderErrors.InvalidStatus("Esse pedido já foi pago.")
+                : OrderErrors.InvalidStatus("O pagamento libera depois que você aceita a proposta.");
+
+        // The agenda may have changed since the order was made (the chef removed the period, or another order paid).
+        var professional = await profiles.GetWithAgendaByIdAsync(order.ProfessionalProfileId, order.Date, cancellationToken);
+        var day = professional?.FindAvailableDate(order.Date);
+        if (day is null || !day.FreePeriods.HasFlag(order.Period))
+            return OrderErrors.PeriodNotFree;
+
+        order.ConfirmPayment(day, today);
+        foreach (var other in await orders.ListCompetingOpenAsync(order, cancellationToken))
+            other.Cancel(CompetitorPaidReason);
+
+        try
+        {
+            // One save: the booking, this order and the cancelled ones go together, or nothing does.
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+        }
+        catch (ConcurrencyConflictException)
+        {
+            return OrderErrors.PeriodTaken; // another payment booked the period first (see AvailableDateConfiguration)
+        }
+
+        return OrderResponse.From(order, userId, today);
     }
 
     public Task<Result<OrderResponse>> DeclineAsync(

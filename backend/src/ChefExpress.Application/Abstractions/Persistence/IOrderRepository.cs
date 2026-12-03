@@ -18,5 +18,11 @@ public interface IOrderRepository
     Task<bool> HasOpenOrderAsync(Guid clientId, Guid professionalProfileId, DateOnly date, DayPeriods period,
         CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Open orders (tracked) that compete with this one: same professional, day and period (<see cref="Order.CompetesWith"/>).
+    /// Task 15 cancels them once this one is paid.
+    /// </summary>
+    Task<IReadOnlyList<Order>> ListCompetingOpenAsync(Order order, CancellationToken cancellationToken = default);
+
     void Add(Order order);
 }

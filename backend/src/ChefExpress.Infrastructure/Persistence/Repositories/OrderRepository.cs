@@ -39,5 +39,11 @@ internal sealed class OrderRepository(AppDbContext db) : IOrderRepository
         db.Orders.AnyAsync(o => o.ClientId == clientId && o.ProfessionalProfileId == professionalProfileId
             && o.Date == date && o.Period == period && OpenStatuses.Contains(o.Status), cancellationToken);
 
+    public async Task<IReadOnlyList<Order>> ListCompetingOpenAsync(Order order, CancellationToken cancellationToken = default) =>
+        await db.Orders
+            .Where(o => o.Id != order.Id && o.ProfessionalProfileId == order.ProfessionalProfileId
+                && o.Date == order.Date && o.Period == order.Period && OpenStatuses.Contains(o.Status))
+            .ToListAsync(cancellationToken);
+
     public void Add(Order order) => db.Orders.Add(order);
 }

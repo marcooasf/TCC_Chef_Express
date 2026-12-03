@@ -11,7 +11,7 @@ import {
   ServiceFee,
 } from './orders.models';
 
-/** Orders, conversation and proposals (task 13). Paying is task 15. */
+/** Orders, conversation and proposals (task 13) and the simulated payment (task 15). */
 @Injectable({ providedIn: 'root' })
 export class OrdersApi {
   private readonly http = inject(HttpClient);
@@ -47,6 +47,11 @@ export class OrdersApi {
 
   rejectProposal(id: string): Observable<Order> {
     return this.http.post<Order>(this.url(id, 'proposal/reject'), {});
+  }
+
+  /** Simulated payment of the accepted proposal: books the order's period (nothing is really charged). */
+  pay(id: string): Observable<Order> {
+    return this.http.post<Order>(this.url(id, 'pay'), {});
   }
 
   decline(id: string, reason: string | null): Observable<Order> {

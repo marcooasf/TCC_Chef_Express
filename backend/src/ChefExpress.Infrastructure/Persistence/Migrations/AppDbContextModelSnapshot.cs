@@ -49,6 +49,9 @@ namespace ChefExpress.Infrastructure.Persistence.Migrations
                     b.Property<int>("GuestCount")
                         .HasColumnType("int");
 
+                    b.Property<DateTime?>("PaidAt")
+                        .HasColumnType("datetime(6)");
+
                     b.Property<string>("Period")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -183,6 +186,7 @@ namespace ChefExpress.Infrastructure.Persistence.Migrations
                         .HasColumnType("char(36)");
 
                     b.Property<byte>("BookedPeriods")
+                        .IsConcurrencyToken()
                         .HasColumnType("tinyint unsigned");
 
                     b.Property<DateOnly>("Date")
