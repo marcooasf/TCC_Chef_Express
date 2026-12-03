@@ -184,6 +184,16 @@ Pasta nova `features/orders/`, e `core/orders/` com os modelos, o serviço (`Ord
 6. **Pedido repetido:** bloquear o mesmo cliente de abrir dois pedidos em aberto pro mesmo chef, dia e período, ok?
 7. **Perfil incompleto não recebe pedido** (o mesmo critério da busca: cidade, UF, preço e especialidade), ok?
 
+## Decisões
+
+1. A taxa fica no Domain (`ServiceFeeRule`) e os números no `appsettings` (seção `ServiceFee`), lidos pelo padrão de opções, como o JWT e o mapa. É o jeito mais comum em .NET.
+2. O valor do serviço tem que ser maior que a taxa mínima do profissional.
+3. **Cada lado vê só a própria taxa** (e não as quatro linhas, como estava no rascunho da tela): o cliente vê valor do serviço, taxa e total; o chef vê valor do serviço, taxa e quanto recebe. A API nem manda os números do outro lado. A prévia da taxa também devolve só o lado de quem pergunta.
+4. `actions` calculado pela API.
+5. A conversa atualiza a cada 15 segundos, sem WebSocket.
+6. O mesmo cliente não abre dois pedidos pro mesmo chef, dia e período.
+7. Perfil incompleto não recebe pedido.
+
 ## 5. Como vai ser registrado e testado
 
 - `.md` comentados nesta pasta: `parte-1-taxa-e-dominio.md`, `parte-2-rotas.md` e `parte-3-telas.md`, no formato dos passos anteriores.

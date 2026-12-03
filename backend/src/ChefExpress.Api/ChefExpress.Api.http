@@ -107,3 +107,67 @@ Content-Type: application/json
 ### Agenda: tirar o dia da agenda
 DELETE {{api}}/api/professionals/me/available-dates/{{agendaDay}}
 Authorization: Bearer {{loginChef.response.body.accessToken}}
+
+### Pedidos: login da cliente de teste (senha no README)
+# @name loginClient
+POST {{api}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "cliente@chefexpress.dev",
+  "password": "Senha123"
+}
+
+### Pedidos: profissional com período livre (o primeiro da busca)
+# @name freeChef
+GET {{api}}/api/professionals
+
+### Pedidos: a cliente cria o pedido no próximo período livre desse profissional
+# @name newOrder
+POST {{api}}/api/orders
+Authorization: Bearer {{loginClient.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "professionalId": "{{freeChef.response.body.items[0].id}}",
+  "date": "{{freeChef.response.body.items[0].nextAvailableDate}}",
+  "period": "{{freeChef.response.body.items[0].nextAvailablePeriods[0]}}",
+  "serviceType": "Event",
+  "serviceMode": "FullService",
+  "guestCount": 20,
+  "description": "Jantar de aniversário, sem lactose."
+}
+
+### Pedidos: meus pedidos
+GET {{api}}/api/orders
+Authorization: Bearer {{loginClient.response.body.accessToken}}
+
+### Pedidos: abrir o pedido (propostas com a taxa da cliente e as ações permitidas)
+GET {{api}}/api/orders/{{newOrder.response.body.id}}
+Authorization: Bearer {{loginClient.response.body.accessToken}}
+
+### Pedidos: mandar mensagem
+POST {{api}}/api/orders/{{newOrder.response.body.id}}/messages
+Authorization: Bearer {{loginClient.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "text": "Olá! Pode ser às 19h?"
+}
+
+### Pedidos: a proposta é enviada pelo profissional do pedido (faça login com ele antes; conta e senha no README)
+# POST {{api}}/api/orders/{{newOrder.response.body.id}}/proposals
+# { "hours": 4, "ingredients": "Carnes, saladas e utensílios", "servicePrice": 400 }
+
+### Pedidos: a cliente aceita a proposta em aberto (fica aguardando pagamento, tarefa 15)
+POST {{api}}/api/orders/{{newOrder.response.body.id}}/proposal/accept
+Authorization: Bearer {{loginClient.response.body.accessToken}}
+
+### Pedidos: a cliente cancela antes de pagar (motivo opcional)
+POST {{api}}/api/orders/{{newOrder.response.body.id}}/cancel
+Authorization: Bearer {{loginClient.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "reason": "Mudei a data do evento."
+}
