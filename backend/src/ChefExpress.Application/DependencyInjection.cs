@@ -1,5 +1,6 @@
 using ChefExpress.Application.Auth;
 using ChefExpress.Application.Professionals;
+using ChefExpress.Application.Professionals.MyAgenda;
 using ChefExpress.Application.Professionals.MyProfile;
 using ChefExpress.Application.Professionals.Search;
 
@@ -17,6 +18,7 @@ public static class DependencyInjection
         services.AddScoped<IProfileLocationService, ProfileLocationService>();
         services.AddScoped<IProfessionalSearchService, ProfessionalSearchService>();
         services.AddScoped<IMyProfileService, MyProfileService>();
+        services.AddScoped<IMyAgendaService, MyAgendaService>();
 
         services.TryAddSingleton(TimeProvider.System);
         return services;

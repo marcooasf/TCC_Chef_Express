@@ -123,6 +123,9 @@ public sealed class MyProfileServiceTests
 
         public Task<IReadOnlyList<Skill>> GetSkillsByIdsAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<Skill>>([.. skills.Where(s => ids.Contains(s.Id))]);
+
+        public Task<ProfessionalProfile?> GetWithAgendaByUserIdAsync(Guid userId, DateOnly from, CancellationToken cancellationToken = default) =>
+            GetByUserIdAsync(userId, cancellationToken);
     }
 
     private sealed class FakeLocationService : IProfileLocationService

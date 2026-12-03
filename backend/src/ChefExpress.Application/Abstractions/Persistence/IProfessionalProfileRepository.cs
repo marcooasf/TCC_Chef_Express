@@ -10,4 +10,7 @@ public interface IProfessionalProfileRepository
 
 
     Task<IReadOnlyList<Skill>> GetSkillsByIdsAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken = default);
+
+    /// <summary>The profile with its agenda days from <paramref name="from"/> on (past days are not loaded), or null.</summary>
+    Task<ProfessionalProfile?> GetWithAgendaByUserIdAsync(Guid userId, DateOnly from, CancellationToken cancellationToken = default);
 }
